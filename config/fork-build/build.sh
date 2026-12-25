@@ -40,6 +40,14 @@ if ! git -C "$WORK" "${apply[@]}"; then
 fi
 
 cd "$WORK"
+# build:cli 會自己建 /usr/local/bin/orca-dev，指向這個編譯資料夾；只移除指向這裡的那一個
+cleanup() {
+  if [ "$(readlink /usr/local/bin/orca-dev 2>/dev/null)" = "$WORK/config/scripts/development/launch/orca-dev.mjs" ]; then
+    rm -f /usr/local/bin/orca-dev
+  fi
+  if [ -n "${MOUNT:-}" ]; then hdiutil detach -quiet "$MOUNT" || true; fi
+}
+trap cleanup EXIT
 export CSC_IDENTITY_AUTO_DISCOVERY=false
 ORCA_LOCAL_BUILD_VERSION=$(node -p 'require("./package.json").version')
 export ORCA_LOCAL_BUILD_VERSION
@@ -61,7 +69,6 @@ if [ -z "$OFFICIAL" ]; then
   fi
   MOUNT=$(mktemp -d)
   hdiutil attach -quiet -nobrowse -readonly -mountpoint "$MOUNT" "$DMG"
-  trap 'hdiutil detach -quiet "$MOUNT"' EXIT
   OFFICIAL=$MOUNT/Orca.app
   codesign --verify --deep --strict "$OFFICIAL"
 fi

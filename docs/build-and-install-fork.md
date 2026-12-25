@@ -45,6 +45,7 @@ bash ~/orca-fork/config/fork-build/build.sh v1.4.322
 3. 放入 `orcad-template`（部署 `orcad` 到 SSH 遠端主機要用）。它需要各平台分別編譯，一台 Mac 編不出來，所以取自同版本的官方版；因此遠端主機上跑的是官方版的 `orcad`，不含我們的改動。
 4. 本機簽章（`config/fork-build/sign.sh`）。
 
+編譯過程中 repo 的 `build:cli` 會建 `/usr/local/bin/orca-dev`，腳本結束時會移除這次建的那個。
 新的 tag 如果套不上，腳本會停下來。不要硬解：繼續用舊版，等有人把改動移到那個版本並測過（放進 `patches/`）。
 如果 `877deb870` 找不到（`main` 重新整理過），用 `git -C ~/orca-fork log origin/main --oneline --grep 'owner opt in'` 找新的編號，改 `build.sh` 裡的 `COMMIT`。
 
