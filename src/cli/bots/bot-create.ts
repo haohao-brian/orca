@@ -1,5 +1,6 @@
 // `orca bot create --offer`: shows the owner a card proposing a new bot, which creates nothing until
-// they press Create bot. Creating a bot is the owner's, in Orca.
+// they press Create bot. Without --offer it creates one, which the host allows only when its owner
+// opted in (see `bots.create`).
 import * as z from 'zod'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { BOT_AGENTS, isBotAgent, type BotAgent } from '../../shared/bot-types'
@@ -23,6 +24,7 @@ import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeClient } from '../runtime/client'
 import { callBots } from './bot'
 import { handedWorkspacesOf } from './bot-create-workspaces'
+import { addBotToGroup, findBotGroup } from './bot-group'
 
 const OfferHostStatus = z.object({ capabilities: z.array(z.string()).optional() })
 
@@ -88,6 +90,9 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
   if (!callerSessionId) {
     throw new RuntimeClientError('invalid_argument', "Run this from a bot's chat.")
   }
+  if (flags.has('group')) {
+    throw new RuntimeClientError('invalid_argument', '--group does not work with --offer.')
+  }
   const agent = agentFlag(getOptionalStringFlag(flags, 'agent'))
   const model = getPresentStringFlag(flags, 'model')
   const effort = getPresentStringFlag(flags, 'effort')
@@ -143,15 +148,64 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
   printResult(result, json, (value) => value.message)
 }
 
-export const BOT_CREATE_HANDLERS: Record<string, CommandHandler> = {
-  'bot create': async (context) => {
-    // Only the owner creates a bot, in Orca; from the CLI a bot can only propose one.
-    if (!context.flags.has('offer')) {
+async function createDirect({ flags, client, json }: Parameters<CommandHandler>[0]): Promise<void> {
+  const offerOnly = ['on', 'template', 'watches', 'does', 'reports', 'worktree'].find((name) =>
+    flags.has(name)
+  )
+  if (offerOnly) {
+    throw new RuntimeClientError('invalid_argument', `--${offerOnly} only works with --offer.`)
+  }
+  const name = getRequiredStringFlag(flags, 'name')
+  const purpose = getOptionalStringFlag(flags, 'purpose')?.trim()
+  if (!purpose) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      'bot create needs --purpose: what the bot is for, in one sentence.'
+    )
+  }
+  const agent = agentFlag(getOptionalStringFlag(flags, 'agent'))
+  const model = getPresentStringFlag(flags, 'model')
+  const effort = getPresentStringFlag(flags, 'effort')
+  if (model?.trim() === '' || effort?.trim() === '') {
+    throw new RuntimeClientError('invalid_argument', 'Invalid launch choice')
+  }
+  if (agent === undefined && (model !== undefined || effort !== undefined)) {
+    throw new RuntimeClientError('invalid_argument', '--model and --effort need --agent.')
+  }
+  const launch =
+    model !== undefined || effort !== undefined
+      ? applyBotAgentSetupEdit({ agent }, { kind: 'set', model, effort })?.launch
+      : undefined
+  const groupSelector = flags.has('group') ? getRequiredStringFlag(flags, 'group') : undefined
+  // Found before creating, so a mistyped group leaves no stray bot behind.
+  const group = groupSelector === undefined ? null : await findBotGroup(client, groupSelector)
+  const result = await callBots<{ bot: { id: string; name: string } }>(client, 'bots.create', {
+    name,
+    seed: { purpose },
+    ...(agent ? { agent } : {}),
+    ...(launch ? { launch } : {})
+  })
+  const { bot } = result.result
+  if (group) {
+    try {
+      await addBotToGroup(client, group.id, bot.id)
+    } catch (error) {
       throw new RuntimeClientError(
-        'invalid_argument',
-        'A bot can’t create a bot. Propose one with --offer; your owner creates it from the card.'
+        'bot_group_add_failed',
+        `Created bot ${bot.name} (${bot.id}), but could not add it to group ${group.name}: ${error instanceof Error ? error.message : String(error)}`,
+        { bot: { id: bot.id, name: bot.name }, groupId: group.id }
       )
     }
-    await offer(context)
+  }
+  printResult(result, json, () =>
+    group
+      ? `Created bot ${bot.name} (${bot.id}) and added it to group ${group.name}.`
+      : `Created bot ${bot.name} (${bot.id}).`
+  )
+}
+
+export const BOT_CREATE_HANDLERS: Record<string, CommandHandler> = {
+  'bot create': async (context) => {
+    await (context.flags.has('offer') ? offer(context) : createDirect(context))
   }
 }

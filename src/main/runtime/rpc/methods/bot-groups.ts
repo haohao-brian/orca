@@ -8,8 +8,12 @@ import {
   BotGroupDelete,
   BotGroupNewThread,
   BotGroupRenameThread,
-  BotGroupReorder
+  BotGroupReorder,
+  type BotGroup
 } from '../../../../shared/bots/bot-group'
+import type * as z from 'zod'
+import { BotFailureError } from '../../../../shared/bots/bot-failure-copy'
+import { ownerAllowsLocalCli } from './bots-caller-gates'
 import { discoverStoredBotGroups } from '../../../bots/bot-group-runtime-registry'
 import { loadBotSubsystems } from '../../construction/bot-subsystems-slot'
 import { loadOrchestrationDbClass } from '../../orchestration/db/orchestration-db-class'
@@ -41,6 +45,24 @@ function assertRemoteRosterCaller(
     throw new Error(
       `To add or remove bots from other computers, use ${context.runtime.readMachineName()}.`
     )
+  }
+}
+
+/** The CLI may only add bots: every member stays and nothing else changes. */
+function assertOnlyAddsBots(group: BotGroup, params: z.infer<typeof BotGroupUpdate>): void {
+  const { botIds, name, replyMode, remoteBots } = params
+  const onlyAdds =
+    botIds !== undefined &&
+    name === undefined &&
+    replyMode === undefined &&
+    remoteBots === undefined &&
+    group.members.every((member) => botIds.includes(member.botId))
+  if (!onlyAdds) {
+    throw new Error('From the CLI you can only add bots to a group. Change it in Orca.')
+  }
+  // The members just checked must be the ones the update replaces.
+  if (group.revision !== params.revision) {
+    throw new BotFailureError('groupChanged')
   }
 }
 
@@ -85,9 +107,15 @@ export const BOT_GROUP_METHODS = [
     share: 'not-shared',
     params: BotGroupUpdate,
     handler: async (params, context) => {
-      assertBotGroupOwner(context)
+      const cliMayAdd = ownerAllowsLocalCli(context)
+      if (!cliMayAdd) {
+        assertBotGroupOwner(context)
+      }
       assertRemoteRosterCaller(context, params.remoteBots)
       const groups = await botGroups(context.runtime)
+      if (cliMayAdd) {
+        assertOnlyAddsBots(groups.store.get(params.groupId), params)
+      }
       return { group: await groups.update(params) }
     }
   }),

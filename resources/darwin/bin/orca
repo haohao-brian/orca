@@ -13,7 +13,9 @@ function real_file() {
 	echo "$(cd -P "$(dirname "$source")" >/dev/null 2>&1 && pwd)/$(basename "$source")"
 }
 SESSION_CLI="${ORCA_CLI_COMMAND:-}"
+# `bot create` and `bot group` stay on this launcher: an older session CLI would refuse them.
 if [[ $SESSION_CLI == /* ]] && [ "${ORCA_CLI_HANDOFF:-}" != "$SESSION_CLI" ] &&
+	[[ "${1-} ${2-}" != "bot create" && "${1-} ${2-}" != "bot group" ]] &&
 	[ -f "$SESSION_CLI" ] && [ -x "$SESSION_CLI" ] &&
 	[ "$(real_file "$SESSION_CLI")" != "$(real_file "${BASH_SOURCE[0]}")" ]; then
 	export ORCA_CLI_HANDOFF="$SESSION_CLI"
