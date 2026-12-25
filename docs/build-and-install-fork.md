@@ -1,6 +1,6 @@
 # 自行編譯並安裝這個 fork（macOS Apple Silicon）
 
-用「官方正式版 tag ＋ 我們在 `main` 上的 commit `877deb870`」編出 `Orca.app`。不直接編 `main`：它是還沒發布的程式碼，`package.json` 的版本號（1.4.214）也比正式版舊。
+用「官方正式版 tag ＋ 我們在 `main` 上的改動（commit `877deb870`）」編出 `Orca.app`。不直接編 `main`：它是還沒發布的程式碼，`package.json` 的版本號（1.4.214）也比正式版舊。
 
 ## 1. 第一次要先裝好
 
@@ -12,7 +12,7 @@
 
 pnpm 和 Bun 不用另外裝：編譯腳本用 Node 內附的 corepack 啟用 `package.json` 的 `packageManager` 指定的 pnpm，Bun 由 `pnpm install` 抓。
 
-簽章：鑰匙圈裡有 Apple Development 憑證（在 Xcode 登入 Apple ID 後建立）時會用它簽；沒有就用 ad-hoc 簽章，這時終端機服務會改由主程式直接啟動。git 要先設定好 `user.name` 和 `user.email`（`cherry-pick` 會用到）。
+簽章：鑰匙圈裡有 Apple Development 憑證（在 Xcode 登入 Apple ID 後建立）時會用它簽；沒有就用 ad-hoc 簽章，這時終端機服務會改由主程式直接啟動。git 要先設定好 `user.name` 和 `user.email`（套用改動時會用到）。
 
 ## 2. 拉程式碼
 
@@ -28,7 +28,7 @@ git clone --filter=blob:none https://github.com/haohao-brian/orca.git ~/orca-for
 git -C ~/orca-fork pull
 ```
 
-`upstream`（`stablyai/orca`）、正式版 tag 和 `cherry-pick` 由下一步的腳本處理。
+`upstream`（`stablyai/orca`）、正式版 tag 和套用改動由下一步的腳本處理。
 
 ## 3. 編譯和簽章
 
@@ -40,12 +40,12 @@ bash ~/orca-fork/config/fork-build/build.sh v1.4.322
 
 腳本做的事：
 
-1. 加 `upstream`、抓 tag，在 `~/orca-fork-build` 開一個 worktree，`cherry-pick` `877deb870`。
+1. 加 `upstream`、抓 tag，在 `~/orca-fork-build` 開一個 worktree，套上我們的改動：有 `config/fork-build/patches/<tag>.patch` 就用 `git am` 套它，否則 `cherry-pick` `877deb870`。`v1.4.322` 直接 `cherry-pick` 會在 `src/cli/specs/bot.ts` 衝突，所以附了 patch。
 2. 安裝相依套件並編譯。
 3. 放入 `orcad-template`（部署 `orcad` 到 SSH 遠端主機要用）。它需要各平台分別編譯，一台 Mac 編不出來，所以取自同版本的官方版；因此遠端主機上跑的是官方版的 `orcad`，不含我們的改動。
 4. 本機簽章（`config/fork-build/sign.sh`）。
 
-新的 tag 如果讓 `cherry-pick` 衝突，腳本會停下來。不要硬解：繼續用舊版，等 `main` 上的 commit 更新到能套用。
+新的 tag 如果套不上，腳本會停下來。不要硬解：繼續用舊版，等有人把改動移到那個版本並測過（放進 `patches/`）。
 如果 `877deb870` 找不到（`main` 重新整理過），用 `git -C ~/orca-fork log origin/main --oneline --grep 'owner opt in'` 找新的編號，改 `build.sh` 裡的 `COMMIT`。
 
 ## 4. 安裝

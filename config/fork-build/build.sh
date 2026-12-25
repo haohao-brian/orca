@@ -26,9 +26,16 @@ if [ -e "$WORK/.git" ]; then
 else
   git -C "$REPO" worktree add -B "build-$TAG" "$WORK" "$TAG"
 fi
-if ! git -C "$WORK" cherry-pick "$COMMIT"; then
-  git -C "$WORK" cherry-pick --abort
-  echo "$COMMIT 套不上 $TAG，停止。不要硬解衝突。"
+# 有這個 tag 專用的 patch 就用它（cherry-pick 在這個版本會衝突），否則 cherry-pick
+PATCH=$HERE/patches/$TAG.patch
+if [ -f "$PATCH" ]; then
+  apply=(am "$PATCH") abort=(am --abort)
+else
+  apply=(cherry-pick "$COMMIT") abort=(cherry-pick --abort)
+fi
+if ! git -C "$WORK" "${apply[@]}"; then
+  git -C "$WORK" "${abort[@]}"
+  echo "我們的改動套不上 ${TAG}，停止。不要硬解衝突。"
   exit 1
 fi
 

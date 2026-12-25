@@ -1,0 +1,767 @@
+From 2d9b9a3ff179706b97e4212443d49f0fb6154488 Mon Sep 17 00:00:00 2001
+From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
+Date: Fri, 25 Dec 2026 18:30:03 +0800
+Subject: [PATCH] feat(cli): let the owner opt in to creating bots and adding
+ them to groups from the CLI
+
+With ~/.orca/allow-cli-bot-create present, this computer's CLI may create a bot and
+add local bots to a group. Paired agents and every other group change stay refused.
+---
+ resources/darwin/bin/orca                     |   2 +
+ src/cli/bots/bot-create-direct.test.ts        |  66 +++++++++++
+ src/cli/bots/bot-create.ts                    |  70 ++++++++++--
+ src/cli/bots/bot-group.test.ts                |  45 ++++++++
+ src/cli/bots/bot-group.ts                     | 108 ++++++++++++++++++
+ src/cli/bots/bot-handler-groups.ts            |   5 +
+ src/cli/specs/bot-create.ts                   |  55 +++++++++
+ src/cli/specs/bot.ts                          |  34 +-----
+ .../rpc/methods/bot-groups-owner-cli.test.ts  |  69 +++++++++++
+ src/main/runtime/rpc/methods/bot-groups.ts    |  32 +++++-
+ .../runtime/rpc/methods/bots-caller-gates.ts  |  11 ++
+ .../rpc/methods/bots-create-owner-cli.test.ts |  51 +++++++++
+ src/main/runtime/rpc/methods/bots-create.ts   |  15 ++-
+ 13 files changed, 515 insertions(+), 48 deletions(-)
+ create mode 100644 src/cli/bots/bot-create-direct.test.ts
+ create mode 100644 src/cli/bots/bot-group.test.ts
+ create mode 100644 src/cli/bots/bot-group.ts
+ create mode 100644 src/cli/specs/bot-create.ts
+ create mode 100644 src/main/runtime/rpc/methods/bot-groups-owner-cli.test.ts
+ create mode 100644 src/main/runtime/rpc/methods/bots-create-owner-cli.test.ts
+
+diff --git a/resources/darwin/bin/orca b/resources/darwin/bin/orca
+index 8b55951e3..da77016d4 100755
+--- a/resources/darwin/bin/orca
++++ b/resources/darwin/bin/orca
+@@ -13,7 +13,9 @@ function real_file() {
+ 	echo "$(cd -P "$(dirname "$source")" >/dev/null 2>&1 && pwd)/$(basename "$source")"
+ }
+ SESSION_CLI="${ORCA_CLI_COMMAND:-}"
++# `bot create` and `bot group` stay on this launcher: an older session CLI would refuse them.
+ if [[ $SESSION_CLI == /* ]] && [ "${ORCA_CLI_HANDOFF:-}" != "$SESSION_CLI" ] &&
++	[[ "${1-} ${2-}" != "bot create" && "${1-} ${2-}" != "bot group" ]] &&
+ 	[ -f "$SESSION_CLI" ] && [ -x "$SESSION_CLI" ] &&
+ 	[ "$(real_file "$SESSION_CLI")" != "$(real_file "${BASH_SOURCE[0]}")" ]; then
+ 	export ORCA_CLI_HANDOFF="$SESSION_CLI"
+diff --git a/src/cli/bots/bot-create-direct.test.ts b/src/cli/bots/bot-create-direct.test.ts
+new file mode 100644
+index 000000000..cb09eda38
+--- /dev/null
++++ b/src/cli/bots/bot-create-direct.test.ts
+@@ -0,0 +1,66 @@
++import { describe, expect, it, vi } from 'vitest'
++import { BOT_CREATE_HANDLERS } from './bot-create'
++
++async function run(flags: [string, string][]) {
++  vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
++  const call = vi.fn().mockResolvedValue({ result: { bot: { id: 'b1', name: 'Ledger' } } })
++  const failure = await BOT_CREATE_HANDLERS['bot create']({
++    flags: new Map(flags),
++    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a direct create uses only client.call.
++    client: { call } as never,
++    cwd: '/',
++    json: true,
++    rawArgs: []
++  }).then(
++    () => null,
++    (error: unknown) => error
++  )
++  return { call, failure }
++}
++
++describe('orca bot create without --offer', () => {
++  it('asks the host to create the bot with its purpose and launch choice', async () => {
++    const { call, failure } = await run([
++      ['name', 'Ledger'],
++      ['purpose', 'Keeps the books.'],
++      ['agent', 'pi'],
++      ['model', 'ollama/qwen2.5:1.5b']
++    ])
++    expect(failure).toBeNull()
++    expect(call.mock.calls).toEqual([
++      [
++        'bots.create',
++        {
++          name: 'Ledger',
++          seed: { purpose: 'Keeps the books.' },
++          agent: 'pi',
++          launch: { model: 'ollama/qwen2.5:1.5b' }
++        }
++      ]
++    ])
++  })
++
++  it.each<[string, [string, string][]]>([
++    ['no purpose', [['name', 'Ledger']]],
++    [
++      'a model without an agent',
++      [
++        ['name', 'Ledger'],
++        ['purpose', 'p'],
++        ['model', 'm']
++      ]
++    ],
++    [
++      'an offer-only flag',
++      [
++        ['name', 'Ledger'],
++        ['purpose', 'p'],
++        ['does', 'x']
++      ]
++    ]
++  ])('refuses %s before sending', async (_description, flags) => {
++    const { call, failure } = await run(flags)
++    expect(call).not.toHaveBeenCalled()
++    expect(failure).toMatchObject({ code: 'invalid_argument' })
++  })
++})
+diff --git a/src/cli/bots/bot-create.ts b/src/cli/bots/bot-create.ts
+index a8ed0f9f7..381249ff2 100644
+--- a/src/cli/bots/bot-create.ts
++++ b/src/cli/bots/bot-create.ts
+@@ -1,5 +1,6 @@
+ // `orca bot create --offer`: shows the owner a card proposing a new bot, which creates nothing until
+-// they press Create bot. Creating a bot is the owner's, in Orca.
++// they press Create bot. Without --offer it creates one, which the host allows only when its owner
++// opted in (see `bots.create`).
+ import * as z from 'zod'
+ import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+ import { BOT_AGENTS, isBotAgent, type BotAgent } from '../../shared/bot-types'
+@@ -23,6 +24,7 @@ import { RuntimeClientError } from '../runtime/connection/types'
+ import type { RuntimeClient } from '../runtime/client'
+ import { callBots } from './bot'
+ import { handedWorkspacesOf } from './bot-create-workspaces'
++import { addBotToGroup, findBotGroup } from './bot-group'
+ 
+ const OfferHostStatus = z.object({ capabilities: z.array(z.string()).optional() })
+ 
+@@ -88,6 +90,9 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
+   if (!callerSessionId) {
+     throw new RuntimeClientError('invalid_argument', "Run this from a bot's chat.")
+   }
++  if (flags.has('group')) {
++    throw new RuntimeClientError('invalid_argument', '--group does not work with --offer.')
++  }
+   const agent = agentFlag(getOptionalStringFlag(flags, 'agent'))
+   const model = getPresentStringFlag(flags, 'model')
+   const effort = getPresentStringFlag(flags, 'effort')
+@@ -143,15 +148,64 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
+   printResult(result, json, (value) => value.message)
+ }
+ 
+-export const BOT_CREATE_HANDLERS: Record<string, CommandHandler> = {
+-  'bot create': async (context) => {
+-    // Only the owner creates a bot, in Orca; from the CLI a bot can only propose one.
+-    if (!context.flags.has('offer')) {
++async function createDirect({ flags, client, json }: Parameters<CommandHandler>[0]): Promise<void> {
++  const offerOnly = ['on', 'template', 'watches', 'does', 'reports', 'worktree'].find((name) =>
++    flags.has(name)
++  )
++  if (offerOnly) {
++    throw new RuntimeClientError('invalid_argument', `--${offerOnly} only works with --offer.`)
++  }
++  const name = getRequiredStringFlag(flags, 'name')
++  const purpose = getOptionalStringFlag(flags, 'purpose')?.trim()
++  if (!purpose) {
++    throw new RuntimeClientError(
++      'invalid_argument',
++      'bot create needs --purpose: what the bot is for, in one sentence.'
++    )
++  }
++  const agent = agentFlag(getOptionalStringFlag(flags, 'agent'))
++  const model = getPresentStringFlag(flags, 'model')
++  const effort = getPresentStringFlag(flags, 'effort')
++  if (model?.trim() === '' || effort?.trim() === '') {
++    throw new RuntimeClientError('invalid_argument', 'Invalid launch choice')
++  }
++  if (agent === undefined && (model !== undefined || effort !== undefined)) {
++    throw new RuntimeClientError('invalid_argument', '--model and --effort need --agent.')
++  }
++  const launch =
++    model !== undefined || effort !== undefined
++      ? applyBotAgentSetupEdit({ agent }, { kind: 'set', model, effort })?.launch
++      : undefined
++  const groupSelector = flags.has('group') ? getRequiredStringFlag(flags, 'group') : undefined
++  // Found before creating, so a mistyped group leaves no stray bot behind.
++  const group = groupSelector === undefined ? null : await findBotGroup(client, groupSelector)
++  const result = await callBots<{ bot: { id: string; name: string } }>(client, 'bots.create', {
++    name,
++    seed: { purpose },
++    ...(agent ? { agent } : {}),
++    ...(launch ? { launch } : {})
++  })
++  const { bot } = result.result
++  if (group) {
++    try {
++      await addBotToGroup(client, group.id, bot.id)
++    } catch (error) {
+       throw new RuntimeClientError(
+-        'invalid_argument',
+-        'A bot can’t create a bot. Propose one with --offer; your owner creates it from the card.'
++        'bot_group_add_failed',
++        `Created bot ${bot.name} (${bot.id}), but could not add it to group ${group.name}: ${error instanceof Error ? error.message : String(error)}`,
++        { bot: { id: bot.id, name: bot.name }, groupId: group.id }
+       )
+     }
+-    await offer(context)
++  }
++  printResult(result, json, () =>
++    group
++      ? `Created bot ${bot.name} (${bot.id}) and added it to group ${group.name}.`
++      : `Created bot ${bot.name} (${bot.id}).`
++  )
++}
++
++export const BOT_CREATE_HANDLERS: Record<string, CommandHandler> = {
++  'bot create': async (context) => {
++    await (context.flags.has('offer') ? offer(context) : createDirect(context))
+   }
+ }
+diff --git a/src/cli/bots/bot-group.test.ts b/src/cli/bots/bot-group.test.ts
+new file mode 100644
+index 000000000..c8a66d8e4
+--- /dev/null
++++ b/src/cli/bots/bot-group.test.ts
+@@ -0,0 +1,45 @@
++import { describe, expect, it } from 'vitest'
++import { RuntimeClientError } from '../runtime/connection/types'
++import { addBotToGroup, findBotGroup } from './bot-group'
++
++const group = (id: string, revision: number, botIds: string[], name = '讀書會') => ({
++  id,
++  name,
++  revision,
++  members: botIds.map((botId) => ({ botId }))
++})
++
++/** A host whose first update finds the group changed underneath it. */
++function racingClient() {
++  const sent: unknown[] = []
++  let current = group('g', 1, ['a'])
++  const call = async (method: string, params?: unknown) => {
++    if (method === 'bots.groups.list') {
++      return { result: { groups: [current] } }
++    }
++    sent.push(params)
++    if (sent.length === 1) {
++      current = group('g', 2, ['a', 'c'])
++      throw new RuntimeClientError('runtime_error', 'changed', {
++        botFailure: { code: 'groupChanged' }
++      })
++    }
++    return { result: {} }
++  }
++  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only client.call is used.
++  return { client: { call } as never, sent }
++}
++
++describe('adding a bot to a group from the CLI', () => {
++  it('rereads a changed group, so a member who just joined is kept', async () => {
++    const { client, sent } = racingClient()
++    expect(await addBotToGroup(client, 'g', 'b')).toBe(true)
++    expect(sent.at(-1)).toEqual({ groupId: 'g', revision: 2, botIds: ['a', 'c', 'b'] })
++  })
++
++  it('refuses a name that fits two groups', async () => {
++    const call = async () => ({ result: { groups: [group('g1', 1, []), group('g2', 1, [])] } })
++    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only client.call is used.
++    await expect(findBotGroup({ call } as never, '讀書會')).rejects.toThrow('g1, g2')
++  })
++})
+diff --git a/src/cli/bots/bot-group.ts b/src/cli/bots/bot-group.ts
+new file mode 100644
+index 000000000..520a95698
+--- /dev/null
++++ b/src/cli/bots/bot-group.ts
+@@ -0,0 +1,108 @@
++// `orca bot group list|add`: the CLI reads groups and, when the owner opted in, adds bots to them.
++import type { BotGroup } from '../../shared/bots/bot-group'
++import type { CommandHandler } from '../dispatch/dispatch'
++import { getRequiredStringFlag } from '../arguments/flags'
++import { printResult } from '../output/command-result-output'
++import { RuntimeClientError } from '../runtime/connection/types'
++import type { RuntimeClient } from '../runtime/client'
++import { callBots } from './bot'
++
++type Named = { id: string; name: string }
++
++/** By id, else by name; a name that fits several is refused rather than guessed. */
++function pick<T extends Named>(entries: readonly T[], selector: string, kind: string): T {
++  const byId = entries.find((entry) => entry.id === selector)
++  if (byId) {
++    return byId
++  }
++  const key = selector.normalize('NFC').toLowerCase()
++  const matches = entries.filter((entry) => entry.name.normalize('NFC').toLowerCase() === key)
++  if (matches.length === 1) {
++    return matches[0]
++  }
++  throw new RuntimeClientError(
++    'invalid_argument',
++    matches.length === 0
++      ? `No ${kind} named ${selector}`
++      : `Several ${kind}s are named ${selector}. Use an id: ${matches.map((entry) => entry.id).join(', ')}`
++  )
++}
++
++async function listGroups(client: RuntimeClient) {
++  return callBots<{ groups: BotGroup[] }>(client, 'bots.groups.list')
++}
++
++async function listBots(client: RuntimeClient): Promise<Named[]> {
++  return (await callBots<{ bots: Named[] }>(client, 'bots.list')).result.bots
++}
++
++export async function findBotGroup(client: RuntimeClient, selector: string): Promise<BotGroup> {
++  return pick((await listGroups(client)).result.groups, selector, 'group')
++}
++
++function groupChanged(error: unknown): boolean {
++  const data = error instanceof RuntimeClientError ? error.data : undefined
++  return (
++    (data as { botFailure?: { code?: string } } | undefined)?.botFailure?.code === 'groupChanged'
++  )
++}
++
++/** False when the bot is already a member. Rereads once if the group changed underneath. */
++export async function addBotToGroup(
++  client: RuntimeClient,
++  groupId: string,
++  botId: string,
++  retry = true
++): Promise<boolean> {
++  const group = await findBotGroup(client, groupId)
++  const botIds = group.members.map((member) => member.botId)
++  if (botIds.includes(botId)) {
++    return false
++  }
++  try {
++    await callBots(client, 'bots.groups.update', {
++      groupId: group.id,
++      revision: group.revision,
++      botIds: [...botIds, botId]
++    })
++  } catch (error) {
++    if (retry && groupChanged(error)) {
++      return addBotToGroup(client, groupId, botId, false)
++    }
++    throw error
++  }
++  return true
++}
++
++export const BOT_GROUP_HANDLERS: Record<string, CommandHandler> = {
++  'bot group list': async ({ client, json }) => {
++    const response = await listGroups(client)
++    const bots = await listBots(client)
++    printResult(response, json, ({ groups }) =>
++      groups.length === 0
++        ? 'No groups.'
++        : groups
++            .map((group) => {
++              const members = group.members.map(
++                ({ botId }) => bots.find((bot) => bot.id === botId)?.name ?? botId
++              )
++              return `${group.name}  id: ${group.id}\n  Members: ${members.join(', ') || 'none'}`
++            })
++            .join('\n')
++    )
++  },
++  'bot group add': async ({ flags, client, json }) => {
++    const group = await findBotGroup(client, getRequiredStringFlag(flags, 'group'))
++    const bot = pick(await listBots(client), getRequiredStringFlag(flags, 'bot'), 'bot')
++    const added = await addBotToGroup(client, group.id, bot.id)
++    const response = await listGroups(client)
++    printResult(
++      { ...response, result: { added, group: pick(response.result.groups, group.id, 'group') } },
++      json,
++      () =>
++        added
++          ? `Added ${bot.name} to group ${group.name}.`
++          : `${bot.name} is already in group ${group.name}.`
++    )
++  }
++}
+diff --git a/src/cli/bots/bot-handler-groups.ts b/src/cli/bots/bot-handler-groups.ts
+index ad08c9f1a..405a4d297 100644
+--- a/src/cli/bots/bot-handler-groups.ts
++++ b/src/cli/bots/bot-handler-groups.ts
+@@ -19,6 +19,11 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
+     keys: ['bot create'],
+     load: async () => (await import('./bot-create.js')).BOT_CREATE_HANDLERS
+   },
++  {
++    name: 'bot-group',
++    keys: ['bot group list', 'bot group add'],
++    load: async () => (await import('./bot-group.js')).BOT_GROUP_HANDLERS
++  },
+   {
+     name: 'bot-set',
+     keys: ['bot set'],
+diff --git a/src/cli/specs/bot-create.ts b/src/cli/specs/bot-create.ts
+new file mode 100644
+index 000000000..634709f1e
+--- /dev/null
++++ b/src/cli/specs/bot-create.ts
+@@ -0,0 +1,55 @@
++import type { CommandSpec } from '../discovery/command-spec'
++import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
++
++export const BOT_CREATE_COMMAND_SPECS: CommandSpec[] = [
++  {
++    path: ['bot', 'create'],
++    summary:
++      'Create a bot (needs ~/.orca/allow-cli-bot-create), or with --offer propose one to your owner as a card',
++    usage:
++      'orca bot create --name <name> --purpose <one sentence> [--agent <agent>] [--model <id>] [--effort <level>] [--group <name|id>] [--json]\n       orca bot create --offer --name <name> --purpose <one sentence> [--on <saved Orca server>] [--template <id>] [--agent <agent>] [--model <id>] [--effort <level>] [--watches <text>] [--does <text>] [--reports <text>] [--worktree <selector>]... [--json]',
++    allowedFlags: [
++      ...GLOBAL_FLAGS,
++      'name',
++      'offer',
++      'on',
++      'purpose',
++      'template',
++      'agent',
++      'model',
++      'effort',
++      'watches',
++      'does',
++      'reports',
++      'worktree',
++      'group'
++    ],
++    repeatableFlags: ['worktree'],
++    booleanFlags: ['offer'],
++    notes: [
++      'Without --offer the bot is created at once, only while ~/.orca/allow-cli-bot-create exists on the computer running Orca; delete the file to turn this off.',
++      '--group (without --offer) also adds the new bot to that group, as `orca bot group add` does. The group is checked first; if adding fails, the bot still exists.',
++      "With --offer: run it from a bot's chat when your owner asks for a new bot, or work fits no bot `orca bot list` shows. Nothing is created until they press Create bot (or Edit it first).",
++      '--on names the saved Orca server where the bot would live. Omit it to propose a bot on this chat’s computer. --environment still selects the runtime receiving the command. A remote offer requires remote creation support to accept and cannot include --worktree.',
++      '--purpose becomes the first line of its SOUL.md, written before its first turn; it starts by reading and reporting only. --template takes a built-in template id (pr-review, release, support…; a wrong id lists them all) and fills --name, --purpose, --watches, --does and --reports when you leave them out.',
++      "--worktree takes id:<id> or name:<workspace name>, as `orca worktree ps` shows them; the new bot's first turn takes each over. Repeat it for several.",
++      '--agent: the agent the new bot runs on (claude, codex…; a wrong id lists them all). Your owner sees it on the card and can change it. Default: the agent you run on.',
++      '--model and --effort propose a model id and reasoning effort for that agent.'
++    ]
++  },
++  {
++    path: ['bot', 'group', 'list'],
++    summary: 'List bot groups with their ids and members',
++    usage: 'orca bot group list [--json]',
++    allowedFlags: [...GLOBAL_FLAGS]
++  },
++  {
++    path: ['bot', 'group', 'add'],
++    summary: 'Add a bot to a group (needs ~/.orca/allow-cli-bot-create)',
++    usage: 'orca bot group add --group <name|id> --bot <name|id> [--json]',
++    allowedFlags: [...GLOBAL_FLAGS, 'group', 'bot'],
++    notes: [
++      'Works only while ~/.orca/allow-cli-bot-create exists on the computer running Orca. The CLI can add bots on that computer only; removing members, renaming, creating and deleting groups stay in Orca.'
++    ]
++  }
++]
+diff --git a/src/cli/specs/bot.ts b/src/cli/specs/bot.ts
+index a786f590b..16f9320db 100644
+--- a/src/cli/specs/bot.ts
++++ b/src/cli/specs/bot.ts
+@@ -7,42 +7,12 @@ import type { CommandSpec } from '../discovery/command-spec'
+ import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+ import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
+ import { BOT_CHATS_CLOSE_COMMAND_SPEC } from './bot-chats-close'
++import { BOT_CREATE_COMMAND_SPECS } from './bot-create'
+ 
+ const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.orca/bots/<name>.']
+ 
+ export const BOT_COMMAND_SPECS: CommandSpec[] = [
+-  {
+-    path: ['bot', 'create'],
+-    summary:
+-      'Propose a new bot to your owner as a card in your chat; it is created only when they accept',
+-    usage:
+-      'orca bot create --offer --name <name> --purpose <one sentence> [--on <saved Orca server>] [--template <id>] [--agent <agent>] [--model <id>] [--effort <level>] [--watches <text>] [--does <text>] [--reports <text>] [--worktree <selector>]... [--json]',
+-    allowedFlags: [
+-      ...GLOBAL_FLAGS,
+-      'name',
+-      'offer',
+-      'on',
+-      'purpose',
+-      'template',
+-      'agent',
+-      'model',
+-      'effort',
+-      'watches',
+-      'does',
+-      'reports',
+-      'worktree'
+-    ],
+-    repeatableFlags: ['worktree'],
+-    booleanFlags: ['offer'],
+-    notes: [
+-      "Run it from a bot's chat when your owner asks for a new bot, or work fits no bot `orca bot list` shows. Nothing is created until they press Create bot (or Edit it first).",
+-      '--on names the saved Orca server where the bot would live. Omit it to propose a bot on this chat’s computer. --environment still selects the runtime receiving the command. A remote offer requires remote creation support to accept and cannot include --worktree.',
+-      '--purpose becomes the first line of its SOUL.md, written before its first turn; it starts by reading and reporting only. --template takes a built-in template id (pr-review, release, support…; a wrong id lists them all) and fills --name, --purpose, --watches, --does and --reports when you leave them out.',
+-      "--worktree takes id:<id> or name:<workspace name>, as `orca worktree ps` shows them; the new bot's first turn takes each over. Repeat it for several.",
+-      '--agent: the agent the new bot runs on (claude, codex…; a wrong id lists them all). Your owner sees it on the card and can change it. Default: the agent you run on.',
+-      '--model and --effort propose a model id and reasoning effort for that agent.'
+-    ]
+-  },
++  ...BOT_CREATE_COMMAND_SPECS,
+   {
+     path: ['bot', 'list'],
+     summary: 'List the bots you can reach, what each is for, and the address that reaches it',
+diff --git a/src/main/runtime/rpc/methods/bot-groups-owner-cli.test.ts b/src/main/runtime/rpc/methods/bot-groups-owner-cli.test.ts
+new file mode 100644
+index 000000000..2738ef53b
+--- /dev/null
++++ b/src/main/runtime/rpc/methods/bot-groups-owner-cli.test.ts
+@@ -0,0 +1,69 @@
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import type { RpcCallerIdentity } from '../callers/rpc-caller-identity'
++import type { RpcContext } from '../core'
++import { BOT_GROUP_METHODS } from './bot-groups'
++
++const { update } = vi.hoisted(() => ({ update: vi.fn(async () => ({})) }))
++
++vi.mock('../../construction/bot-subsystems-slot', () => ({
++  loadBotSubsystems: async () => ({
++    runtimeBotGroups: () => ({
++      store: { get: () => ({ revision: 3, members: [{ botId: 'a' }] }) },
++      update
++    })
++  })
++}))
++
++let home: string
++
++beforeEach(() => {
++  home = mkdtempSync(join(tmpdir(), 'orca-owner-cli-'))
++  vi.stubEnv('HOME', home)
++  vi.stubEnv('USERPROFILE', home)
++  update.mockClear()
++})
++
++afterEach(() => {
++  vi.unstubAllEnvs()
++  rmSync(home, { recursive: true, force: true })
++})
++
++const allow = (): void => {
++  mkdirSync(join(home, '.orca'))
++  writeFileSync(join(home, '.orca', 'allow-cli-bot-create'), '')
++}
++
++/** Whether the update reaches the group store's owner. */
++async function updates(params: object, caller: RpcCallerIdentity = { kind: 'local-cli' }) {
++  update.mockClear()
++  const method = BOT_GROUP_METHODS.find((entry) => entry.name === 'bots.groups.update')!
++  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the gate reads only the caller.
++  const context = { caller, runtime: {} } as never as RpcContext
++  await method
++    .handler({ groupId: 'g', revision: 3, ...params } as never, context)
++    .catch(() => undefined)
++  return update.mock.calls.length > 0
++}
++
++describe('bots.groups.update from the local CLI', () => {
++  it('is refused until the owner opts in', async () => {
++    expect(await updates({ botIds: ['a', 'b'] })).toBe(false)
++    allow()
++    expect(await updates({ botIds: ['a', 'b'] })).toBe(true)
++  })
++
++  it.each<[string, object]>([
++    ['removing a member', { botIds: ['b'] }],
++    ['renaming', { botIds: ['a', 'b'], name: 'x' }],
++    ['changing who replies', { botIds: ['a'], replyMode: { kind: 'all' } }],
++    ['the remote roster', { botIds: ['a'], remoteBots: [] }],
++    ['an update with no roster', {}],
++    ['a stale revision', { botIds: ['a', 'b'], revision: 2 }]
++  ])('still refuses %s', async (_description, params) => {
++    allow()
++    expect(await updates(params)).toBe(false)
++  })
++})
+diff --git a/src/main/runtime/rpc/methods/bot-groups.ts b/src/main/runtime/rpc/methods/bot-groups.ts
+index a3a3e47b1..fbdf22f56 100644
+--- a/src/main/runtime/rpc/methods/bot-groups.ts
++++ b/src/main/runtime/rpc/methods/bot-groups.ts
+@@ -8,8 +8,12 @@ import {
+   BotGroupDelete,
+   BotGroupNewThread,
+   BotGroupRenameThread,
+-  BotGroupReorder
++  BotGroupReorder,
++  type BotGroup
+ } from '../../../../shared/bots/bot-group'
++import type * as z from 'zod'
++import { BotFailureError } from '../../../../shared/bots/bot-failure-copy'
++import { ownerAllowsLocalCli } from './bots-caller-gates'
+ import { discoverStoredBotGroups } from '../../../bots/bot-group-runtime-registry'
+ import { loadBotSubsystems } from '../../construction/bot-subsystems-slot'
+ import type { OrcaRuntimeService } from '../../orca-runtime'
+@@ -41,6 +45,24 @@ function assertRemoteRosterCaller(
+   }
+ }
+ 
++/** The CLI may only add bots: every member stays and nothing else changes. */
++function assertOnlyAddsBots(group: BotGroup, params: z.infer<typeof BotGroupUpdate>): void {
++  const { botIds, name, replyMode, remoteBots } = params
++  const onlyAdds =
++    botIds !== undefined &&
++    name === undefined &&
++    replyMode === undefined &&
++    remoteBots === undefined &&
++    group.members.every((member) => botIds.includes(member.botId))
++  if (!onlyAdds) {
++    throw new Error('From the CLI you can only add bots to a group. Change it in Orca.')
++  }
++  // The members just checked must be the ones the update replaces.
++  if (group.revision !== params.revision) {
++    throw new BotFailureError('groupChanged')
++  }
++}
++
+ /** Paired callers without a desktop tab bar (phones, relayed phones) open the room tab on the host. */
+ function opensRoomTabOnHost(
+   context: Pick<RpcContext, 'caller'>,
+@@ -82,9 +104,15 @@ export const BOT_GROUP_METHODS = [
+     share: 'not-shared',
+     params: BotGroupUpdate,
+     handler: async (params, context) => {
+-      assertBotGroupOwner(context)
++      const cliMayAdd = ownerAllowsLocalCli(context)
++      if (!cliMayAdd) {
++        assertBotGroupOwner(context)
++      }
+       assertRemoteRosterCaller(context, params.remoteBots)
+       const groups = await botGroups(context.runtime)
++      if (cliMayAdd) {
++        assertOnlyAddsBots(groups.store.get(params.groupId), params)
++      }
+       return { group: await groups.update(params) }
+     }
+   }),
+diff --git a/src/main/runtime/rpc/methods/bots-caller-gates.ts b/src/main/runtime/rpc/methods/bots-caller-gates.ts
+index 9937f1804..f63c7b234 100644
+--- a/src/main/runtime/rpc/methods/bots-caller-gates.ts
++++ b/src/main/runtime/rpc/methods/bots-caller-gates.ts
+@@ -1,4 +1,7 @@
+ // Which bot changes an agent's CLI may not make; the owner's Orca and phone make them all.
++import { existsSync } from 'node:fs'
++import { homedir } from 'node:os'
++import { join } from 'node:path'
+ import { InvalidArgumentError, type RpcContext } from '../core'
+ import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
+ import { teamSharingOn } from '../../../bots/team-share/team-sharing-switch'
+@@ -12,6 +15,14 @@ export function ownerOnly(context: RpcContext, refusal: string): void {
+   }
+ }
+ 
++/** The owner let this computer's CLI create bots and add them to groups; never a paired agent. */
++export function ownerAllowsLocalCli(context: Pick<RpcContext, 'caller'>): boolean {
++  return (
++    context.caller?.kind === 'local-cli' &&
++    existsSync(join(homedir(), '.orca', 'allow-cli-bot-create'))
++  )
++}
++
+ /** Refuses team-sharing RPCs while the account's team-sharing switch is off. */
+ export function requireTeamSharing(): void {
+   if (!teamSharingOn()) {
+diff --git a/src/main/runtime/rpc/methods/bots-create-owner-cli.test.ts b/src/main/runtime/rpc/methods/bots-create-owner-cli.test.ts
+new file mode 100644
+index 000000000..5805af4d0
+--- /dev/null
++++ b/src/main/runtime/rpc/methods/bots-create-owner-cli.test.ts
+@@ -0,0 +1,51 @@
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import type { RpcCallerIdentity } from '../callers/rpc-caller-identity'
++import type { RpcContext } from '../core'
++import { BOT_CREATE_METHOD } from './bots-create'
++
++let home: string
++
++beforeEach(() => {
++  home = mkdtempSync(join(tmpdir(), 'orca-owner-cli-'))
++  vi.stubEnv('HOME', home)
++  vi.stubEnv('USERPROFILE', home)
++})
++
++afterEach(() => {
++  vi.unstubAllEnvs()
++  rmSync(home, { recursive: true, force: true })
++})
++
++/** Whether `caller` gets past the gate to the bot store. */
++async function creates(caller: RpcCallerIdentity): Promise<boolean> {
++  const create = vi.fn().mockRejectedValue(new Error('reached the store'))
++  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the gate and a plain create use only these.
++  const context = {
++    caller,
++    runtime: { bots: { assertEnabled() {}, create } }
++  } as never as RpcContext
++  await BOT_CREATE_METHOD.handler({ name: 'Ledger' }, context).catch(() => undefined)
++  return create.mock.calls.length > 0
++}
++
++const allow = (): void => {
++  mkdirSync(join(home, '.orca'))
++  writeFileSync(join(home, '.orca', 'allow-cli-bot-create'), '')
++}
++
++describe('bots.create from an agent caller', () => {
++  it('refuses the local CLI until the owner opts in', async () => {
++    expect(await creates({ kind: 'local-cli' })).toBe(false)
++    allow()
++    expect(await creates({ kind: 'local-cli' })).toBe(true)
++  })
++
++  it('still refuses a paired agent after the owner opts in', async () => {
++    allow()
++    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only kind and agent are read.
++    expect(await creates({ kind: 'paired-device', agent: true } as RpcCallerIdentity)).toBe(false)
++  })
++})
+diff --git a/src/main/runtime/rpc/methods/bots-create.ts b/src/main/runtime/rpc/methods/bots-create.ts
+index 4cd7ef5f6..13c8798f6 100644
+--- a/src/main/runtime/rpc/methods/bots-create.ts
++++ b/src/main/runtime/rpc/methods/bots-create.ts
+@@ -1,10 +1,11 @@
+ // `bots.create`: the owner's New bot, in Orca (desktop or phone). A bot only proposes one
+ // (`bots.createOffer`); creating from its card records the new bot against that card.
++// The owner can also let this computer's CLI create one, with ~/.orca/allow-cli-bot-create.
+ import { BotCreate } from '../../../../shared/rpc-contract/bots-params'
+ import { botFirstKickoff } from '../../../../shared/bots/bot-import'
+ import { botMadeForWorkspacesKickoff } from '../../../../shared/bots/bot-made-for-workspaces'
+ import { runtimeBotChats } from '../../../bots/bot-chat-session'
+-import { ownerOnly } from './bots-caller-gates'
++import { ownerAllowsLocalCli, ownerOnly } from './bots-caller-gates'
+ import { createBotFromShare } from '../../../bots/sharing/bot-share-create'
+ import { botTemplateCreation, createBotFromTemplate } from '../../../bots/bot-template-create'
+ import { botShareCreateDeps } from './bots-share-create-deps'
+@@ -21,11 +22,13 @@ export const BOT_CREATE_METHOD = defineMethod({
+   ) => {
+     const { runtime } = context
+     runtime.bots.assertEnabled()
+-    // A bot proposes new bots (`bot create --offer`); only its owner creates one, in Orca.
+-    ownerOnly(
+-      context,
+-      'A bot can’t create a bot. Propose one with `orca bot create --offer`; your owner creates it from the card.'
+-    )
++    // A bot proposes new bots (`bot create --offer`); only its owner creates one.
++    if (!ownerAllowsLocalCli(context)) {
++      ownerOnly(
++        context,
++        'A bot can’t create a bot. Propose one with `orca bot create --offer`; your owner creates it from the card.'
++      )
++    }
+     let bot
+     if (fromShare) {
+       bot = await createBotFromShare(botShareCreateDeps(runtime), { ...params, fromShare })
+-- 
+2.50.1 (Apple Git-155)
+
