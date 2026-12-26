@@ -143,12 +143,14 @@ export function orcadLaunchCommand(
     ...(detach === 'setsid'
       ? setsidLaunchTail(spec, readiness, log, pidFile, launchEnv, hostEnv)
       : [
+          // Some macOS SSH sessions cannot run nohup at all ("can't detach from console"); ignoring HUP does the same job.
+          'if nohup true >/dev/null 2>&1; then orcad_nohup=nohup; else orcad_nohup=; fi;',
           // Open redirects under 077 before restoring daemon login umask; child clears pre:flock while holding FD 9, then closes FD 9 before exec.
-          `{ trap - EXIT INT TERM && orcad_fin_boot && exec 9>&- && umask "$orcad_login_umask" && ${PRESERVE_STRIPPED_BUN_CA_POLICY_SH} && unset BUN_BE_BUN BUN_OPTIONS &&`,
+          `{ trap - EXIT INT TERM && { [ -n "$orcad_nohup" ] || trap "" HUP; } && orcad_fin_boot && exec 9>&- && umask "$orcad_login_umask" && ${PRESERVE_STRIPPED_BUN_CA_POLICY_SH} && unset BUN_BE_BUN BUN_OPTIONS &&`,
           ...authSock.exportEnv,
           ...launchEnv,
           // exec keeps $! equal to runtime PID; in-place launcher loading also preserves older clients’ argv checks.
-          'exec nohup "$orcad_runtime" $orcad_runtime_flags $orcad_launch_v8_flags ${orcad_launch_entry:+"$orcad_launch_entry"}',
+          'exec $orcad_nohup "$orcad_runtime" $orcad_runtime_flags $orcad_launch_v8_flags ${orcad_launch_entry:+"$orcad_launch_entry"}',
           `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)};`,
           `} > ${readiness} 2>> ${log} < /dev/null & orcad_bg=$!; printf "%s\\n%s\\n" ${ORCAD_LAUNCH_SPAWNED_MARKER} "$orcad_bg";`,
           `if ${writeOrcadPidAtomicallyCommand('"$orcad_bg"', '$orcad_pid')}; then {`,

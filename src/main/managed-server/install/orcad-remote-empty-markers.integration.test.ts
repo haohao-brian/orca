@@ -88,10 +88,10 @@ describeOnPosix('PID marker writes', () => {
     expect(readFileSync(pidFile, 'utf8')).toBe('4242\n')
   })
 
-  const launch = (detach: 'nohup' | 'setsid', slot: string): string => {
+  const launch = (detach: 'nohup' | 'setsid', slot: string, target = host): string => {
     writeFileSync(join(versionDir, 'orcad.js'), slot)
     return orcadLaunchCommand(
-      host,
+      target,
       {
         remoteInstallDir: versionDir,
         nodePath: process.execPath,
@@ -131,6 +131,47 @@ describeOnPosix('PID marker writes', () => {
         'ws://127.0.0.1:6800'
       )
       expect(probe()).toBe('LIVE')
+    } finally {
+      if (Number.isInteger(launched) && launched > 0) {
+        try {
+          process.kill(launched, 'SIGKILL')
+        } catch {}
+      }
+    }
+  })
+
+  // macOS SSH sessions where nohup exits 127 must still start a server that outlives the launching shell.
+  it.runIf(process.platform === 'darwin').each([
+    ['cannot detach', 'exit 127', false],
+    ['works', '[ "$1" = true ] || : > "$(dirname "$0")/used"; exec "$@"', true]
+  ])('launches when nohup %s', async (_case, fakeBody, usesNohup) => {
+    const bin = join(root, 'fake-bin')
+    mkdirSync(bin)
+    writeFileSync(join(bin, 'nohup'), `#!/bin/sh\n${fakeBody}\n`, { mode: 0o755 })
+    const command = launch(
+      'nohup',
+      "process.stdout.write(JSON.stringify({ type: 'orca_server_ready', pid: process.pid }) + '\\n'); setTimeout(() => {}, 30000)",
+      getRemoteHostPlatform('darwin-arm64')
+    )
+    const launched = Number(
+      execFileSync('/bin/sh', ['-c', command], {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }
+      })
+        .trim()
+        .split('\n')
+        .pop()
+    )
+    try {
+      await expect
+        .poll(() => readFileSync(join(versionDir, ORCAD_READINESS_FILENAME), 'utf8'), {
+          timeout: 10_000
+        })
+        .toContain(`"pid":${launched}}`)
+      // The launching shell has exited; the server must still be running.
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      process.kill(launched, 0)
+      expect(existsSync(join(bin, 'used'))).toBe(usesNohup)
     } finally {
       if (Number.isInteger(launched) && launched > 0) {
         try {
