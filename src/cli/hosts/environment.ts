@@ -4,11 +4,9 @@ import { formatHostList, formatHostName, type HostNameResult } from './host-form
 import { printResult } from '../output/command-result-output'
 import { parseHostFlag } from './execution-host-flag'
 import {
-  fetchSshTargetSummaries,
   formatSavedEnvironmentSelector,
   listSshTargets,
-  LOCAL_HOST_LIST_NAME,
-  type SshTargetSummary
+  LOCAL_HOST_LIST_NAME
 } from './host-selector-alternatives'
 import { normalizeTypedName } from '../../shared/text/typed-name-normalization'
 import { getDefaultUserDataPath } from '../runtime/profile/metadata'
@@ -140,36 +138,6 @@ export const ENVIRONMENT_HANDLERS: Record<string, CommandHandler> = {
       relayed.unknown.length > 0 ? { relayedWslUnknown: relayed.unknown } : {}
     printResult(localSuccess({ hosts, ...relayedWslUnknown }), json, formatHostList)
   },
-  'host rm': async ({ client, flags, json }) => {
-    rejectLocalPairingStoreRetargeting(
-      flags,
-      '`orca host rm`. It removes an SSH target from this machine\u2019s own Orca runtime, the same one `orca host list` reads.',
-      'Run `orca host rm` on that machine to remove an SSH target registered there.'
-    )
-    const targetId = requireSshHostFlag(flags)
-    // Unlike listSshTargets, this keeps runtime_unavailable instead of reporting an unknown target.
-    const { targets } = await fetchSshTargetSummaries<SshTargetSummary>(client)
-    const target = targets.find((candidate) => candidate.id === targetId)
-    if (!target) {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        `Unknown SSH target in --host ssh:${targetId}: this Orca host has no SSH target with that id.`,
-        {
-          knownSshTargets: targets,
-          nextSteps: ['Run `orca host list` to see each SSH target and its --host ssh:<id> flag.']
-        }
-      )
-    }
-    // Same RPC as the UI: the runtime tombstones the alias so the ~/.ssh/config import skips it.
-    const response = await client.call('ssh.removeTarget', { targetId })
-    const removed = { kind: 'ssh' as const, name: target.label, id: target.id }
-    printResult(
-      { ...response, result: { removed } },
-      json,
-      (result: { removed: typeof removed }) =>
-        `Removed SSH target ${result.removed.name} (${result.removed.id}).`
-    )
-  },
   'environment list': async ({ flags, json }) => {
     rejectLocalPairingStoreRetargeting(
       flags,
@@ -252,7 +220,7 @@ async function readLocalHostDescriptor(client: RuntimeClient): Promise<HostNameR
 }
 
 // Both listings read the local pairing store; reject flags that imply a different runtime.
-function rejectLocalPairingStoreRetargeting(
+export function rejectLocalPairingStoreRetargeting(
   flags: Map<string, string | boolean>,
   suffix: string,
   crossHostNextStep: string
@@ -262,7 +230,7 @@ function rejectLocalPairingStoreRetargeting(
   })
 }
 
-function requireSshHostFlag(flags: Map<string, string | boolean>): string {
+export function requireSshHostFlag(flags: Map<string, string | boolean>): string {
   const host = parseHostFlag(flags)
   if (host?.kind === 'ssh') {
     return host.targetId

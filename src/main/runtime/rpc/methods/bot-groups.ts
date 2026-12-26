@@ -48,17 +48,21 @@ function assertRemoteRosterCaller(
   }
 }
 
-/** The CLI may only add bots: every member stays and nothing else changes. */
-function assertOnlyAddsBots(group: BotGroup, params: z.infer<typeof BotGroupUpdate>): void {
+/** The CLI may add members, remove members, or change who replies, one of these per update. */
+function assertCliGroupChange(group: BotGroup, params: z.infer<typeof BotGroupUpdate>): void {
   const { botIds, name, replyMode, remoteBots } = params
-  const onlyAdds =
+  const members = group.members.map((member) => member.botId)
+  const roster =
     botIds !== undefined &&
-    name === undefined &&
     replyMode === undefined &&
-    remoteBots === undefined &&
-    group.members.every((member) => botIds.includes(member.botId))
-  if (!onlyAdds) {
-    throw new Error('From the CLI you can only add bots to a group. Change it in Orca.')
+    // Every member stays, or nobody new joins: never both at once.
+    (members.every((id) => botIds.includes(id)) ||
+      (botIds.length > 0 && botIds.every((id) => members.includes(id))))
+  const replies = botIds === undefined && replyMode !== undefined
+  if (name !== undefined || remoteBots !== undefined || !(roster || replies)) {
+    throw new Error(
+      'From the CLI you can only add or remove bots and change who replies. Change it in Orca.'
+    )
   }
   // The members just checked must be the ones the update replaces.
   if (group.revision !== params.revision) {
@@ -107,14 +111,14 @@ export const BOT_GROUP_METHODS = [
     share: 'not-shared',
     params: BotGroupUpdate,
     handler: async (params, context) => {
-      const cliMayAdd = ownerAllowsLocalCli(context)
-      if (!cliMayAdd) {
+      const fromCli = ownerAllowsLocalCli(context)
+      if (!fromCli) {
         assertBotGroupOwner(context)
       }
       assertRemoteRosterCaller(context, params.remoteBots)
       const groups = await botGroups(context.runtime)
-      if (cliMayAdd) {
-        assertOnlyAddsBots(groups.store.get(params.groupId), params)
+      if (fromCli) {
+        assertCliGroupChange(groups.store.get(params.groupId), params)
       }
       return { group: await groups.update(params) }
     }

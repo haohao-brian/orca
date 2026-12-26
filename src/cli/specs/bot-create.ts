@@ -39,7 +39,7 @@ export const BOT_CREATE_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['bot', 'group', 'list'],
-    summary: 'List bot groups with their ids and members',
+    summary: 'List bot groups with their ids, members and who replies',
     usage: 'orca bot group list [--json]',
     allowedFlags: [...GLOBAL_FLAGS]
   },
@@ -49,7 +49,25 @@ export const BOT_CREATE_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca bot group add --group <name|id> --bot <name|id> [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'group', 'bot'],
     notes: [
-      'Works only while ~/.orca/allow-cli-bot-create exists on the computer running Orca. The CLI can add bots on that computer only; removing members, renaming, creating and deleting groups stay in Orca.'
+      'Works only while ~/.orca/allow-cli-bot-create exists on the computer running Orca. The CLI can add bots on that computer only; renaming, creating and deleting groups stay in Orca.'
+    ]
+  },
+  {
+    path: ['bot', 'group', 'remove'],
+    summary: 'Remove a bot from a group (needs ~/.orca/allow-cli-bot-create)',
+    usage: 'orca bot group remove --group <name|id> --bot <name|id> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'group', 'bot'],
+    notes: [
+      'Works only while ~/.orca/allow-cli-bot-create exists. The bot and its chats stay; a reply in progress stops as when you remove the member in Orca. A group keeps at least one bot, and removing the bot that replies changes Replies to mentions only.'
+    ]
+  },
+  {
+    path: ['bot', 'group', 'set'],
+    summary: 'Set who replies in a group (needs ~/.orca/allow-cli-bot-create)',
+    usage: 'orca bot group set --group <name|id> --replies <all|mentions|bot name|id> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'group', 'replies'],
+    notes: [
+      'Works only while ~/.orca/allow-cli-bot-create exists. A bot named here must already be in the group.'
     ]
   }
 ]

@@ -15,7 +15,7 @@ export function ownerOnly(context: RpcContext, refusal: string): void {
   }
 }
 
-/** The owner let this computer's CLI create bots and add them to groups; never a paired agent. */
+/** The owner let this computer's CLI create bots and manage group members; never a paired agent. */
 export function ownerAllowsLocalCli(context: Pick<RpcContext, 'caller'>): boolean {
   return (
     context.caller?.kind === 'local-cli' &&

@@ -36,6 +36,19 @@ export const ENVIRONMENT_COMMAND_SPECS: CommandSpec[] = [
     examples: ['orca host list', 'orca host list --json', 'orca host list --include-wsl']
   },
   {
+    path: ['host', 'connect'],
+    summary: 'Connect one saved SSH target from this Orca host',
+    rootHelp: { section: 'Hosts', summary: 'Connect a saved SSH target' },
+    usage: 'orca host connect --host ssh:<target-id> [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'host'],
+    notes: [
+      'Connects the target the same way Settings does, which also resumes an unfinished server install. Waits up to 15 minutes and exits non-zero if it does not connect.',
+      'Takes only the --host ssh:<target-id> form that `orca host list` prints.',
+      '--environment and --pairing-code are rejected rather than ignored: SSH targets are connected from this machine\u2019s own Orca runtime.'
+    ],
+    examples: ['orca host connect --host ssh:ssh-1783599077486-fyasux']
+  },
+  {
     path: ['host', 'rm'],
     destructive: true,
     summary: 'Remove one saved SSH target from this Orca host',

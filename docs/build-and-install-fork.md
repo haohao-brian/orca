@@ -65,7 +65,9 @@ open /Applications/Orca.app
 - 第一次打開，macOS 可能重新詢問鑰匙圈和其他權限。
 - 聊天、bot 和設定在 `~/Library/Application Support/orca` 和 `~/.orca`，不要刪。
 - 確認新的能用之後，再刪 `/Applications/Orca-old-*.app`。
-- 刪掉 `~/.orca/allow-cli-bot-create` 就會關閉「用 CLI 建 bot」。
+- `~/.orca/allow-cli-bot-create` 同時管「用 CLI 建 bot」、`orca bot group add`、`orca bot group remove`（把成員移出群組）和 `orca bot group set --replies`（改「回覆：」設定）；刪掉它就全部關閉。
+
+`orca host connect --host ssh:<target-id>`（id 用 `orca host list` 查）會呼叫和設定畫面相同的連線，並接著跑未完成的伺服器安裝；等到有結果才結束，沒連上時結束代碼不是 0。
 
 ## 5. 裝好後確認
 

@@ -11,7 +11,7 @@ const { update } = vi.hoisted(() => ({ update: vi.fn(async () => ({})) }))
 vi.mock('../../construction/bot-subsystems-slot', () => ({
   loadBotSubsystems: async () => ({
     runtimeBotGroups: () => ({
-      store: { get: () => ({ revision: 3, members: [{ botId: 'a' }] }) },
+      store: { get: () => ({ revision: 3, members: [{ botId: 'a' }, { botId: 'c' }] }) },
       update
     })
   })
@@ -50,18 +50,32 @@ async function updates(params: object, caller: RpcCallerIdentity = { kind: 'loca
 
 describe('bots.groups.update from the local CLI', () => {
   it('is refused until the owner opts in', async () => {
-    expect(await updates({ botIds: ['a', 'b'] })).toBe(false)
+    expect(await updates({ botIds: ['a', 'c', 'b'] })).toBe(false)
+    expect(await updates({ botIds: ['a'] })).toBe(false)
+    expect(await updates({ replyMode: { kind: 'all' } })).toBe(false)
     allow()
-    expect(await updates({ botIds: ['a', 'b'] })).toBe(true)
+    expect(await updates({ botIds: ['a', 'c', 'b'] })).toBe(true)
   })
 
   it.each<[string, object]>([
-    ['removing a member', { botIds: ['b'] }],
-    ['renaming', { botIds: ['a', 'b'], name: 'x' }],
-    ['changing who replies', { botIds: ['a'], replyMode: { kind: 'all' } }],
-    ['the remote roster', { botIds: ['a'], remoteBots: [] }],
-    ['an update with no roster', {}],
-    ['a stale revision', { botIds: ['a', 'b'], revision: 2 }]
+    ['removing a member', { botIds: ['a'] }],
+    ['everyone replying', { replyMode: { kind: 'all' } }],
+    ['mentions only', { replyMode: { kind: 'mentions' } }],
+    ['one bot replying', { replyMode: { kind: 'bot', botId: 'a' } }]
+  ])('allows %s', async (_description, params) => {
+    allow()
+    expect(await updates(params)).toBe(true)
+  })
+
+  it.each<[string, object]>([
+    ['removing and adding at once', { botIds: ['a', 'b'] }],
+    ['removing everyone', { botIds: [] }],
+    ['renaming', { botIds: ['a', 'c'], name: 'x' }],
+    ['renaming alone', { name: 'x' }],
+    ['members and replies at once', { botIds: ['a'], replyMode: { kind: 'all' } }],
+    ['the remote roster', { botIds: ['a', 'c'], remoteBots: [] }],
+    ['an update with no change', {}],
+    ['a stale revision', { botIds: ['a'], revision: 2 }]
   ])('still refuses %s', async (_description, params) => {
     allow()
     expect(await updates(params)).toBe(false)
