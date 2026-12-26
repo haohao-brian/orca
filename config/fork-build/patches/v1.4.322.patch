@@ -1,8 +1,8 @@
-From 2d9b9a3ff179706b97e4212443d49f0fb6154488 Mon Sep 17 00:00:00 2001
+From 83e8a5fb5d38404389b2e3e7267d0c8f5c0e8158 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 18:30:03 +0800
-Subject: [PATCH] feat(cli): let the owner opt in to creating bots and adding
- them to groups from the CLI
+Subject: [PATCH 1/4] feat(cli): let the owner opt in to creating bots and
+ adding them to groups from the CLI
 
 With ~/.orca/allow-cli-bot-create present, this computer's CLI may create a bot and
 add local bots to a group. Paired agents and every other group change stay refused.
@@ -762,6 +762,1416 @@ index 4cd7ef5f6..13c8798f6 100644
      let bot
      if (fromShare) {
        bot = await createBotFromShare(botShareCreateDeps(runtime), { ...params, fromShare })
+-- 
+2.50.1 (Apple Git-155)
+
+
+From 9dde1ae6b2b0c48963c8a2de18a3684cc97272f3 Mon Sep 17 00:00:00 2001
+From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 10:38:43 +0800
+Subject: [PATCH 2/4] feat(bot-group): show date and time on group status lines
+
+---
+ src/main/bots/bot-group-completed-replies.ts  |   5 +-
+ src/main/bots/bot-group-peer-requests.ts      |   3 +-
+ src/main/bots/bot-group-turn-reservation.ts   |   3 +-
+ src/main/bots/bot-group-turn-rows.ts          |   3 +
+ .../bots/BotGroupPeerRequestLine.tsx          |   3 +
+ .../src/components/bots/BotGroupTurn.tsx      |  46 +++----
+ .../bots/bot-group-line-time.test.tsx         | 112 ++++++++++++++++++
+ .../bots/bot-group-turn-line-time.ts          |  51 ++++++++
+ .../components/bots/bot-group-turn-status.ts  |  41 +++++++
+ .../turns/NativeChatWorkingStatus.tsx         |  22 +++-
+ .../turns/native-chat-line-time.tsx           |  26 ++++
+ src/shared/bots/bot-group-schema.ts           |   4 +
+ src/shared/bots/bot-group-turn-end.ts         |  10 +-
+ 13 files changed, 293 insertions(+), 36 deletions(-)
+ create mode 100644 src/renderer/src/components/bots/bot-group-line-time.test.tsx
+ create mode 100644 src/renderer/src/components/bots/bot-group-turn-line-time.ts
+ create mode 100644 src/renderer/src/components/bots/bot-group-turn-status.ts
+ create mode 100644 src/renderer/src/components/native-chat/conversation/turns/native-chat-line-time.tsx
+
+diff --git a/src/main/bots/bot-group-completed-replies.ts b/src/main/bots/bot-group-completed-replies.ts
+index 0ee8cbdeb..b5d2c9ede 100644
+--- a/src/main/bots/bot-group-completed-replies.ts
++++ b/src/main/bots/bot-group-completed-replies.ts
+@@ -71,7 +71,10 @@ export async function completedGroupReplies(
+   // for a turn that ended without one (stopped, failed). Saved on the message as it stands now.
+   const settled = new Map<
+     string,
+-    Pick<BotGroupTurn, 'reply' | 'outcome' | 'durationMs' | 'continuedBy' | 'openerKeepsTurn'>
++    Pick<
++      BotGroupTurn,
++      'reply' | 'outcome' | 'durationMs' | 'completedAt' | 'continuedBy' | 'openerKeepsTurn'
++    >
+   >()
+   for (const [operationId, { items, continuedBy, openerKeepsTurn }] of read) {
+     const row = items.find((item) => item.body.kind === 'turn' && item.body.state !== 'running')
+diff --git a/src/main/bots/bot-group-peer-requests.ts b/src/main/bots/bot-group-peer-requests.ts
+index 829c74442..4890ff0c5 100644
+--- a/src/main/bots/bot-group-peer-requests.ts
++++ b/src/main/bots/bot-group-peer-requests.ts
+@@ -263,7 +263,8 @@ export function reserveGroupMailTurn(
+         ...(bot.avatarOutfit ? { avatarOutfit: bot.avatarOutfit } : {}),
+         agent: bot.agent,
+         sessionId: member.sessionId,
+-        mailbox: true
++        mailbox: true,
++        requestedAt: Date.now()
+       }
+     ]
+   })
+diff --git a/src/main/bots/bot-group-turn-reservation.ts b/src/main/bots/bot-group-turn-reservation.ts
+index 79c2cd85c..17e3d9c11 100644
+--- a/src/main/bots/bot-group-turn-reservation.ts
++++ b/src/main/bots/bot-group-turn-reservation.ts
+@@ -60,7 +60,8 @@ export async function reserveGroupTurns(
+         ...(avatarColor ? { avatarColor } : {}),
+         ...(avatarOutfit ? { avatarOutfit } : {}),
+         agent,
+-        sessionId: member.sessionId
++        sessionId: member.sessionId,
++        requestedAt: Date.now()
+       }
+     ]
+   })
+diff --git a/src/main/bots/bot-group-turn-rows.ts b/src/main/bots/bot-group-turn-rows.ts
+index 5b48a651d..79043c1f3 100644
+--- a/src/main/bots/bot-group-turn-rows.ts
++++ b/src/main/bots/bot-group-turn-rows.ts
+@@ -28,6 +28,9 @@ function presentBotGroupPageTurn({ frozenItems, ...turn }: BotGroupTurn): BotGro
+     if (turn.durationMs === undefined && end.durationMs !== undefined) {
+       turn.durationMs = end.durationMs
+     }
++    if (turn.completedAt === undefined && end.completedAt !== undefined) {
++      turn.completedAt = end.completedAt
++    }
+   }
+   if (typeof turn.reply !== 'string') {
+     return turn
+diff --git a/src/renderer/src/components/bots/BotGroupPeerRequestLine.tsx b/src/renderer/src/components/bots/BotGroupPeerRequestLine.tsx
+index d5630fb57..9c1b8cea6 100644
+--- a/src/renderer/src/components/bots/BotGroupPeerRequestLine.tsx
++++ b/src/renderer/src/components/bots/BotGroupPeerRequestLine.tsx
+@@ -2,6 +2,7 @@ import { useTranslate } from '@/i18n/use-translate'
+ import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+ import type { BotGroupMessage } from '../../../../shared/bots/bot-group'
+ import { botGroupPeerLine } from '../../../../shared/bots/bot-group-peer-line'
++import { NativeChatLineTime } from '../native-chat/conversation/turns/native-chat-line-time'
+ 
+ /** A bot-to-bot hand-off: who asked whom, or whose reply the asker read, between the owner's messages. */
+ export function BotGroupPeerRequestLine({
+@@ -14,6 +15,8 @@ export function BotGroupPeerRequestLine({
+   const line = botGroupPeerLine(message)
+   return (
+     <p data-group-peer-request className="text-center text-xs text-chat-foreground-faint">
++      <NativeChatLineTime at={message.createdAt} />
++      {' · '}
+       {line.kind === 'asked'
+         ? t('bots.groups.peerAsked', '{{from}} asked {{to}}', line)
+         : line.kind === 'told'
+diff --git a/src/renderer/src/components/bots/BotGroupTurn.tsx b/src/renderer/src/components/bots/BotGroupTurn.tsx
+index ef6f4f222..e6e38acbc 100644
+--- a/src/renderer/src/components/bots/BotGroupTurn.tsx
++++ b/src/renderer/src/components/bots/BotGroupTurn.tsx
+@@ -32,7 +32,6 @@ import {
+   withBotGroupTurnAnswer
+ } from '../../../../shared/bots/bot-group'
+ import type { BotGroupSession } from './BotGroupSessionReader'
+-import type { NativeChatTurnStatus } from '../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
+ 
+ import { BotGroupTranscriptOwner, type useBotGroupFileContexts } from './BotGroupTranscriptOwner'
+ import {
+@@ -51,6 +50,8 @@ import { botCodedText } from '../../../../shared/bots/bot-failure-copy'
+ import { isQuietBotGroupWake } from '../../../../shared/bots/bot-group-quiet-wake'
+ import { BotGroupLimitLine } from './BotGroupLimitLine'
+ import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
++import { botGroupTurnLineTime } from './bot-group-turn-line-time'
++import { botGroupTurnStatus } from './bot-group-turn-status'
+ const noItems: never[] = []
+ 
+ type BotGroupTurnProps = {
+@@ -166,33 +167,8 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
+     (submission?.dispatchState === 'rejected' ? submission.reason : null)
+   const savedStatus = !settledLifecycle && !rejection ? botGroupSavedTurnStatus(turn) : null
+   const savedEnded = savedStatus !== null && 'ended' in savedStatus
+-  const status = useMemo<NativeChatTurnStatus>(
+-    () =>
+-      settledLifecycle
+-        ? {
+-            thinking: false,
+-            startedAt: settledLifecycle.startedAt ?? null,
+-            workedSeconds:
+-              (settledLifecycle.durationMs ??
+-                (settledLifecycle.completedAt !== undefined &&
+-                settledLifecycle.startedAt !== undefined
+-                  ? settledLifecycle.completedAt - settledLifecycle.startedAt
+-                  : 0)) / 1000,
+-            verdict: settledLifecycle.outcome
+-          }
+-        : savedStatus && 'workedSeconds' in savedStatus
+-          ? {
+-              thinking: false,
+-              startedAt: null,
+-              workedSeconds: savedStatus.workedSeconds,
+-              verdict: savedStatus.verdict
+-            }
+-          : {
+-              thinking: false,
+-              startedAt: lifecycle?.startedAt ?? null,
+-              workedSeconds: null,
+-              verdict: lifecycle?.outcome
+-            },
++  const status = useMemo(
++    () => botGroupTurnStatus(lifecycle, settledLifecycle, savedStatus),
+     [lifecycle, savedStatus, settledLifecycle]
+   )
+   const projection = useMemo(() => desktopStructuredTranscript.transcript(items), [items])
+@@ -349,6 +325,20 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
+           onKeyDown={(event) => closeNativeChatSubagentOnEscape(event, subagentKey)}
+         >
+           <NativeChatWorkingStatus
++            at={
++              rejection || membershipEnded
++                ? undefined
++                : botGroupTurnLineTime({
++                    turn,
++                    settled: settledLifecycle,
++                    startedAt: lifecycle?.startedAt,
++                    working,
++                    finished,
++                    waiting,
++                    queued: Boolean(queued),
++                    submission
++                  })
++            }
+             bot={{ name: turn.botName, src, outfit, fallback: botFallback(bot), showName: true }}
+             {...status}
+             pendingLabel={pendingLabel}
+diff --git a/src/renderer/src/components/bots/bot-group-line-time.test.tsx b/src/renderer/src/components/bots/bot-group-line-time.test.tsx
+new file mode 100644
+index 000000000..daf78c32a
+--- /dev/null
++++ b/src/renderer/src/components/bots/bot-group-line-time.test.tsx
+@@ -0,0 +1,112 @@
++import { renderToStaticMarkup } from 'react-dom/server'
++import { describe, expect, it } from 'vitest'
++import { NativeChatWorkingStatus } from '../native-chat/conversation/turns/NativeChatWorkingStatus'
++import { botGroupTurnEndFields } from '../../../../shared/bots/bot-group-turn-end'
++import { botGroupTurnLineTime } from './bot-group-turn-line-time'
++import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
++
++// Local-time constructors keep the expected text the same in every time zone.
++const start = new Date(2026, 11, 26, 23, 59, 50).getTime()
++const end = new Date(2026, 11, 27, 0, 0, 4).getTime()
++
++const bot = { name: 'kyle', src: null, outfit: null, fallback: 'K', showName: true }
++
++const line = (at: number | undefined, pendingLabel?: string) =>
++  renderToStaticMarkup(
++    <NativeChatWorkingStatus
++      bot={bot as never}
++      startedAt={start}
++      workedSeconds={pendingLabel ? 0 : 14}
++      pendingLabel={pendingLabel}
++      at={at}
++    />
++  )
++
++// A line that is neither waiting nor holding any saved time.
++const idle = { turn: {}, waiting: false, queued: false, submission: undefined }
++
++const handOff = (extra: object) =>
++  renderToStaticMarkup(
++    <BotGroupPeerRequestLine
++      message={{
++        id: 'm',
++        groupId: 'g',
++        sequence: 1,
++        author: { kind: 'bot', id: 'a', name: 'bonsai-27b' },
++        text: '',
++        createdAt: end,
++        turns: [],
++        ...extra
++      }}
++    />
++  )
++
++describe('group status line time', () => {
++  it('shows the date and time, with the full one on hover', () => {
++    const html = line(new Date(2026, 11, 26, 9, 49, 7).getTime())
++    expect(html).toContain('>12/26, 09:49</time> · Worked for 14s')
++    expect(html).toContain('title="12/26/2026, 09:49:07"')
++  })
++
++  it('leaves a line without a recorded time unchanged', () => {
++    expect(line(undefined)).not.toContain('<time')
++    expect(
++      botGroupTurnLineTime({
++        settled: null,
++        working: false,
++        finished: true,
++        startedAt: undefined,
++        ...idle
++      })
++    ).toBeUndefined()
++  })
++
++  it('dates a turn that crossed midnight by when it ended', () => {
++    const at = botGroupTurnLineTime({
++      settled: { completedAt: end },
++      working: false,
++      finished: true,
++      startedAt: start,
++      ...idle
++    })
++    expect(line(at)).toContain('12/27, 00:00')
++    expect(botGroupTurnEndFields({ turnId: 't', state: 'completed', completedAt: end })).toEqual(
++      expect.objectContaining({ completedAt: end })
++    )
++  })
++
++  it('shows the start time while the turn runs', () => {
++    expect(
++      botGroupTurnLineTime({
++        settled: null,
++        working: true,
++        finished: false,
++        startedAt: start,
++        ...idle
++      })
++    ).toBe(start)
++  })
++
++  it('dates a queued line by when it queued, not by the clock', () => {
++    const at = botGroupTurnLineTime({
++      settled: null,
++      working: false,
++      finished: false,
++      startedAt: undefined,
++      turn: { requestedAt: start },
++      waiting: true,
++      queued: true,
++      submission: undefined
++    })
++    expect(line(at, 'Queued')).toContain('12/26, 23:59</time> · Queued')
++    expect(line(undefined, 'Queued')).not.toContain('<time')
++  })
++
++  it.each([
++    ['asked', { requester: { id: 'b', name: 'claw' } }, 'claw asked bonsai-27b'],
++    ['told', { requester: { id: 'b', name: 'claw', told: true } }, 'claw told bonsai-27b'],
++    ['followed up', {}, 'bonsai-27b followed up']
++  ])('dates the %s line by when it was posted', (_kind, extra, words) => {
++    expect(handOff(extra)).toContain(`12/27, 00:00</time> · ${words}`)
++  })
++})
+diff --git a/src/renderer/src/components/bots/bot-group-turn-line-time.ts b/src/renderer/src/components/bots/bot-group-turn-line-time.ts
+new file mode 100644
+index 000000000..90fd2d22e
+--- /dev/null
++++ b/src/renderer/src/components/bots/bot-group-turn-line-time.ts
+@@ -0,0 +1,51 @@
++/** The time a member's status line shows: its end, its start while it runs, or when it queued. Undefined when the
++ *  record holds none, so nothing is made up. */
++export function botGroupTurnLineTime({
++  turn,
++  settled,
++  startedAt,
++  working,
++  finished,
++  waiting,
++  queued,
++  submission
++}: {
++  turn: { completedAt?: number; requestedAt?: number }
++  /** The loaded journal's ended turn row. */
++  settled: { completedAt?: number } | null
++  startedAt: number | undefined
++  working: boolean
++  finished: boolean
++  waiting: boolean
++  /** The client still holds a queued card for the member. */
++  queued: boolean
++  submission:
++    | {
++        dispatchState?: string
++        handoverRecorded?: boolean
++        handedOverAt?: number | null
++        submittedAt?: number
++      }
++    | null
++    | undefined
++}): number | undefined {
++  const inQueue =
++    waiting &&
++    (queued ||
++      Boolean(
++        submission?.dispatchState !== 'unknown' &&
++        submission?.handoverRecorded &&
++        !submission.handedOverAt
++      ))
++  const queuedAt = inQueue ? (submission?.submittedAt ?? turn.requestedAt) : undefined
++  if (queuedAt !== undefined) {
++    return queuedAt
++  }
++  if (settled) {
++    return settled.completedAt ?? turn.completedAt
++  }
++  if (working) {
++    return startedAt
++  }
++  return finished ? turn.completedAt : undefined
++}
+diff --git a/src/renderer/src/components/bots/bot-group-turn-status.ts b/src/renderer/src/components/bots/bot-group-turn-status.ts
+new file mode 100644
+index 000000000..c916a57ab
+--- /dev/null
++++ b/src/renderer/src/components/bots/bot-group-turn-status.ts
+@@ -0,0 +1,41 @@
++import type { NativeChatTurnStatus } from '../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
++import type { botGroupSavedTurnStatus } from '../../../../shared/bots/bot-group-turn-end'
++
++/** A member's status line: from the loaded journal's ended turn, else the saved end, else the running turn. */
++export function botGroupTurnStatus(
++  lifecycle: {
++    startedAt?: number
++    completedAt?: number
++    durationMs?: number
++    outcome?: NativeChatTurnStatus['verdict']
++  } | null,
++  settled: typeof lifecycle,
++  saved: ReturnType<typeof botGroupSavedTurnStatus>
++): NativeChatTurnStatus {
++  if (settled) {
++    return {
++      thinking: false,
++      startedAt: settled.startedAt ?? null,
++      workedSeconds:
++        (settled.durationMs ??
++          (settled.completedAt !== undefined && settled.startedAt !== undefined
++            ? settled.completedAt - settled.startedAt
++            : 0)) / 1000,
++      verdict: settled.outcome
++    }
++  }
++  if (saved && 'workedSeconds' in saved) {
++    return {
++      thinking: false,
++      startedAt: null,
++      workedSeconds: saved.workedSeconds,
++      verdict: saved.verdict
++    }
++  }
++  return {
++    thinking: false,
++    startedAt: lifecycle?.startedAt ?? null,
++    workedSeconds: null,
++    verdict: lifecycle?.outcome
++  }
++}
+diff --git a/src/renderer/src/components/native-chat/conversation/turns/NativeChatWorkingStatus.tsx b/src/renderer/src/components/native-chat/conversation/turns/NativeChatWorkingStatus.tsx
+index faa60943d..022c7bc42 100644
+--- a/src/renderer/src/components/native-chat/conversation/turns/NativeChatWorkingStatus.tsx
++++ b/src/renderer/src/components/native-chat/conversation/turns/NativeChatWorkingStatus.tsx
+@@ -10,6 +10,7 @@ import {
+ } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
+ import type { AgentTurnOutcome } from '../../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
+ import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
++import { NativeChatLineTime } from './native-chat-line-time'
+ import { NativeChatTimelineRightSlot } from '../../messages/events/native-chat-timeline-row'
+ 
+ // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
+@@ -54,7 +55,8 @@ export function NativeChatWorkingStatus({
+   expanded = false,
+   onToggleExpanded,
+   actions,
+-  joinsBelow = false
++  joinsBelow = false,
++  at
+ }: {
+   bot?: BotChatIdentity | null
+   pendingLabel?: string
+@@ -68,6 +70,8 @@ export function NativeChatWorkingStatus({
+   /** A work or compaction row sits right below, so the line draws it the small gap under it
+    *  (`-mb-2`; the slot estimate agrees). */
+   joinsBelow?: boolean
++  /** When the turn ended, or started while it runs. Rooms pass it; chat panes don't. */
++  at?: number
+ }): React.JSX.Element {
+   const t = useTranslate()
+   const elapsedSeconds = useNativeChatElapsedSeconds(
+@@ -112,6 +116,13 @@ export function NativeChatWorkingStatus({
+       />
+     ) : null
+   const active = workedSeconds == null && !pendingLabel
++  const time =
++    at === undefined ? null : (
++      <>
++        <NativeChatLineTime at={at} />
++        {' · '}
++      </>
++    )
+   const content = bot?.showName ? (
+     <>
+       <span className="flex min-w-0 items-center gap-2 @max-[18em]/turn:gap-1">
+@@ -121,7 +132,14 @@ export function NativeChatWorkingStatus({
+         </span>
+       </span>
+       <span className="flex min-w-0 items-center gap-1 text-balance @max-[18em]/turn:col-span-full @max-[18em]/turn:text-xs">
+-        {label}
++        {time ? (
++          <span>
++            {time}
++            {label}
++          </span>
++        ) : (
++          label
++        )}
+         {caret}
+       </span>
+     </>
+diff --git a/src/renderer/src/components/native-chat/conversation/turns/native-chat-line-time.tsx b/src/renderer/src/components/native-chat/conversation/turns/native-chat-line-time.tsx
+new file mode 100644
+index 000000000..9f70cf97e
+--- /dev/null
++++ b/src/renderer/src/components/native-chat/conversation/turns/native-chat-line-time.tsx
+@@ -0,0 +1,26 @@
++import { useIntlLocale } from '@/i18n/use-translate'
++import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
++
++// Module constants: the formatter cache keys on option identity.
++const SHORT: Intl.DateTimeFormatOptions = {
++  month: 'numeric',
++  day: 'numeric',
++  hour: '2-digit',
++  minute: '2-digit',
++  hourCycle: 'h23'
++}
++const FULL: Intl.DateTimeFormatOptions = { ...SHORT, year: 'numeric', second: '2-digit' }
++
++/** A status line's date and time in this computer's time zone; the full one shows on hover. */
++export function NativeChatLineTime({ at }: { at: number }): React.JSX.Element {
++  const locale = useIntlLocale()
++  return (
++    <time
++      dateTime={new Date(at).toISOString()}
++      title={uiDateTimeFormat(FULL, locale).format(at)}
++      className="tabular-nums"
++    >
++      {uiDateTimeFormat(SHORT, locale).format(at)}
++    </time>
++  )
++}
+diff --git a/src/shared/bots/bot-group-schema.ts b/src/shared/bots/bot-group-schema.ts
+index b9193e884..14d36aa39 100644
+--- a/src/shared/bots/bot-group-schema.ts
++++ b/src/shared/bots/bot-group-schema.ts
+@@ -56,6 +56,10 @@ export const BotGroupTurnSchema = lazyZodSchema(() =>
+     outcome: z.enum(AGENT_TURN_OUTCOMES).optional().catch(undefined),
+     /** How long the turn worked, in milliseconds, saved beside `reply`. */
+     durationMs: z.number().finite().nonnegative().optional().catch(undefined),
++    /** When the room asked this member: the start of any time it waits in its chat's queue. */
++    requestedAt: z.number().finite().nonnegative().optional().catch(undefined),
++    /** When the turn ended, saved beside `reply`; absent on turns saved before it was. */
++    completedAt: z.number().finite().nonnegative().optional().catch(undefined),
+     /** The later person post that joined this turn and took its reply from there on. */
+     continuedBy: z.string().optional().catch(undefined),
+     /** Steered into a turn an earlier post opened and keeps: that post holds the reply, so this
+diff --git a/src/shared/bots/bot-group-turn-end.ts b/src/shared/bots/bot-group-turn-end.ts
+index a9d9fe92a..54be9a7ca 100644
+--- a/src/shared/bots/bot-group-turn-end.ts
++++ b/src/shared/bots/bot-group-turn-end.ts
+@@ -22,7 +22,7 @@ export function botGroupTurnEndFields(
+     AgentJournalTurnItem,
+     'turnId' | 'state' | 'outcome' | 'durationMs' | 'startedAt' | 'completedAt'
+   >
+-): { outcome?: AgentTurnOutcome; durationMs?: number } {
++): { outcome?: AgentTurnOutcome; durationMs?: number; completedAt?: number } {
+   const outcome =
+     agentTurnVerdict({ state: body.state, outcome: readAgentJournalTurnOutcome(body) }) ?? undefined
+   const durationMs =
+@@ -37,7 +37,10 @@ export function botGroupTurnEndFields(
+         : undefined
+   return {
+     ...(outcome !== undefined ? { outcome } : {}),
+-    ...(durationMs !== undefined ? { durationMs } : {})
++    ...(durationMs !== undefined ? { durationMs } : {}),
++    ...(typeof body.completedAt === 'number' && Number.isFinite(body.completedAt)
++      ? { completedAt: body.completedAt }
++      : {})
+   }
+ }
+ 
+@@ -104,7 +107,8 @@ export function readBotGroupDisplayTurn(saved: BotGroupTurn, read?: BotGroupLive
+       ...saved,
+       reply: undefined,
+       outcome: undefined,
+-      durationMs: undefined
++      durationMs: undefined,
++      completedAt: undefined
+     }
+     return { turn, journalItems, openerKeepsTurn: false, workingElsewhere: false }
+   }
+-- 
+2.50.1 (Apple Git-155)
+
+
+From d5dd3e3ab4dee48767567ce79299ea6378c870ed Mon Sep 17 00:00:00 2001
+From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 10:38:43 +0800
+Subject: [PATCH 3/4] fix(orcad): start the server over SSH when nohup cannot
+ detach
+
+---
+ ...d-remote-empty-markers.integration.test.ts | 45 ++++++++++++++++++-
+ .../install/orcad-remote-launch.ts            |  6 ++-
+ 2 files changed, 47 insertions(+), 4 deletions(-)
+
+diff --git a/src/main/managed-server/install/orcad-remote-empty-markers.integration.test.ts b/src/main/managed-server/install/orcad-remote-empty-markers.integration.test.ts
+index 0d01a796c..a6857b158 100644
+--- a/src/main/managed-server/install/orcad-remote-empty-markers.integration.test.ts
++++ b/src/main/managed-server/install/orcad-remote-empty-markers.integration.test.ts
+@@ -118,10 +118,10 @@ describeOnPosix('PID marker writes', () => {
+     expect(readFileSync(pidFile, 'utf8')).toBe('4242\n')
+   })
+ 
+-  const launch = (detach: 'nohup' | 'setsid', slot: string): string => {
++  const launch = (detach: 'nohup' | 'setsid', slot: string, target = host): string => {
+     writeFileSync(join(versionDir, 'orcad.js'), slot)
+     return orcadLaunchCommand(
+-      host,
++      target,
+       {
+         remoteInstallDir: versionDir,
+         nodePath: process.execPath,
+@@ -222,4 +222,45 @@ describeOnPosix('PID marker writes', () => {
+       }
+     }
+   })
++
++  // macOS SSH sessions where nohup exits 127 must still start a server that outlives the launching shell.
++  it.runIf(process.platform === 'darwin').each([
++    ['cannot detach', 'exit 127', false],
++    ['works', '[ "$1" = true ] || : > "$(dirname "$0")/used"; exec "$@"', true]
++  ])('launches when nohup %s', async (_case, fakeBody, usesNohup) => {
++    const bin = join(root, 'fake-bin')
++    mkdirSync(bin)
++    writeFileSync(join(bin, 'nohup'), `#!/bin/sh\n${fakeBody}\n`, { mode: 0o755 })
++    const command = launch(
++      'nohup',
++      "process.stdout.write(JSON.stringify({ type: 'orca_server_ready', pid: process.pid }) + '\\n'); setTimeout(() => {}, 30000)",
++      getRemoteHostPlatform('darwin-arm64')
++    )
++    const launched = Number(
++      execFileSync('/bin/sh', ['-c', command], {
++        encoding: 'utf8',
++        env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }
++      })
++        .trim()
++        .split('\n')
++        .pop()
++    )
++    try {
++      await expect
++        .poll(() => readFileSync(join(versionDir, ORCAD_READINESS_FILENAME), 'utf8'), {
++          timeout: 10_000
++        })
++        .toContain(`"pid":${launched}}`)
++      // The launching shell has exited; the server must still be running.
++      await new Promise((resolve) => setTimeout(resolve, 200))
++      process.kill(launched, 0)
++      expect(existsSync(join(bin, 'used'))).toBe(usesNohup)
++    } finally {
++      if (Number.isInteger(launched) && launched > 0) {
++        try {
++          process.kill(launched, 'SIGKILL')
++        } catch {}
++      }
++    }
++  })
+ })
+diff --git a/src/main/managed-server/install/orcad-remote-launch.ts b/src/main/managed-server/install/orcad-remote-launch.ts
+index d276e8163..7cb4c7ce4 100644
+--- a/src/main/managed-server/install/orcad-remote-launch.ts
++++ b/src/main/managed-server/install/orcad-remote-launch.ts
+@@ -139,12 +139,14 @@ export function orcadLaunchCommand(
+     ...(detach === 'setsid'
+       ? setsidLaunchTail(spec, readiness, log, pidFile, launchEnv, hostEnv)
+       : [
++          // Some macOS SSH sessions cannot run nohup at all ("can't detach from console"); ignoring HUP does the same job.
++          'if nohup true >/dev/null 2>&1; then orcad_nohup=nohup; else orcad_nohup=; fi;',
+           // Open redirects under 077 before restoring daemon login umask; child clears pre:flock while holding FD 9, then closes FD 9 before exec.
+-          `{ trap - EXIT INT TERM && orcad_fin_boot && exec 9>&- && umask "$orcad_login_umask" && ${PRESERVE_STRIPPED_BUN_CA_POLICY_SH} && unset BUN_BE_BUN BUN_OPTIONS &&`,
++          `{ trap - EXIT INT TERM && { [ -n "$orcad_nohup" ] || trap "" HUP; } && orcad_fin_boot && exec 9>&- && umask "$orcad_login_umask" && ${PRESERVE_STRIPPED_BUN_CA_POLICY_SH} && unset BUN_BE_BUN BUN_OPTIONS &&`,
+           ...authSock.exportEnv,
+           ...launchEnv,
+           // exec keeps $! equal to runtime PID; in-place launcher loading also preserves older clients’ argv checks.
+-          'exec nohup "$orcad_runtime" $orcad_runtime_flags $orcad_launch_v8_flags ${orcad_launch_entry:+"$orcad_launch_entry"}',
++          'exec $orcad_nohup "$orcad_runtime" $orcad_runtime_flags $orcad_launch_v8_flags ${orcad_launch_entry:+"$orcad_launch_entry"}',
+           `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)};`,
+           `} > ${readiness} 2>> ${log} < /dev/null & orcad_bg=$!; printf "%s\\n%s\\n" ${ORCAD_LAUNCH_SPAWNED_MARKER} "$orcad_bg";`,
+           `if ${writeOrcadPidAtomicallyCommand('"$orcad_bg"', '$orcad_pid')}; then {`,
+-- 
+2.50.1 (Apple Git-155)
+
+
+From 7c89e98ad4e4c8d8a15b2339e836ee4803169a68 Mon Sep 17 00:00:00 2001
+From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 10:38:43 +0800
+Subject: [PATCH 4/4] feat(cli): remove group members, set who replies, and
+ connect an SSH host
+
+---
+ src/cli/bots/bot-group.test.ts                |  62 +++++++-
+ src/cli/bots/bot-group.ts                     | 145 +++++++++++++++---
+ src/cli/bots/bot-handler-groups.ts            |   2 +-
+ src/cli/discovery/root-help-text-secondary.ts |   1 +
+ src/cli/dispatch/remote-selection-scope.ts    |   1 +
+ src/cli/hosts/environment.ts                  |  38 +----
+ src/cli/hosts/host-connect.test.ts            |  54 +++++++
+ src/cli/hosts/host-handler-groups.ts          |   6 +-
+ src/cli/hosts/ssh-target-commands.ts          |  79 ++++++++++
+ src/cli/specs/bot-create.ts                   |  22 ++-
+ src/cli/specs/environment.ts                  |  13 ++
+ .../rpc/methods/bot-groups-owner-cli.test.ts  |  32 ++--
+ src/main/runtime/rpc/methods/bot-groups.ts    |  28 ++--
+ .../runtime/rpc/methods/bots-caller-gates.ts  |   2 +-
+ 14 files changed, 403 insertions(+), 82 deletions(-)
+ create mode 100644 src/cli/hosts/host-connect.test.ts
+ create mode 100644 src/cli/hosts/ssh-target-commands.ts
+
+diff --git a/src/cli/bots/bot-group.test.ts b/src/cli/bots/bot-group.test.ts
+index c8a66d8e4..98faa77a0 100644
+--- a/src/cli/bots/bot-group.test.ts
++++ b/src/cli/bots/bot-group.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from 'vitest'
+ import { RuntimeClientError } from '../runtime/connection/types'
+-import { addBotToGroup, findBotGroup } from './bot-group'
++import { addBotToGroup, findBotGroup, removeBotFromGroup, setGroupReplies } from './bot-group'
+ 
+ const group = (id: string, revision: number, botIds: string[], name = '讀書會') => ({
+   id,
+@@ -43,3 +43,63 @@ describe('adding a bot to a group from the CLI', () => {
+     await expect(findBotGroup({ call } as never, '讀書會')).rejects.toThrow('g1, g2')
+   })
+ })
++
++/** A host holding one group, `a` replying, that records each update sent. */
++function host(botIds = ['a', 'b']) {
++  const sent: unknown[] = []
++  const bots = [
++    { id: 'a', name: 'claw' },
++    { id: 'b', name: 'kyle' },
++    { id: 'c', name: 'twin' },
++    { id: 'd', name: 'twin' }
++  ]
++  const call = async (method: string, params?: unknown) => {
++    if (method === 'bots.groups.list') {
++      const current = { ...group('g', 4, botIds), replyMode: { kind: 'bot', botId: 'a' } }
++      return { result: { groups: [current] } }
++    }
++    if (method === 'bots.list') {
++      return { result: { bots } }
++    }
++    sent.push(params)
++    return { result: {} }
++  }
++  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only client.call is used.
++  return { client: { call } as never, sent }
++}
++
++describe('removing a bot from a group from the CLI', () => {
++  it('sends the members who stay', async () => {
++    const { client, sent } = host()
++    expect(await removeBotFromGroup(client, 'g', { id: 'b', name: 'kyle' })).toBe(true)
++    expect(sent).toEqual([{ groupId: 'g', revision: 4, botIds: ['a'] }])
++  })
++
++  it('refuses the last member and ignores a bot that is not one', async () => {
++    const { client, sent } = host(['a'])
++    await expect(removeBotFromGroup(client, 'g', { id: 'a', name: 'claw' })).rejects.toThrow(
++      'only member'
++    )
++    expect(await removeBotFromGroup(client, 'g', { id: 'b', name: 'kyle' })).toBe(false)
++    expect(sent).toEqual([])
++  })
++})
++
++describe('setting who replies from the CLI', () => {
++  it.each([
++    ['all', { kind: 'all' }],
++    ['mentions', { kind: 'mentions' }],
++    ['kyle', { kind: 'bot', botId: 'b' }]
++  ])('sets %s', async (replies, replyMode) => {
++    const { client, sent } = host()
++    expect((await setGroupReplies(client, 'g', replies)).changed).toBe(true)
++    expect(sent).toEqual([{ groupId: 'g', revision: 4, replyMode }])
++  })
++
++  it('refuses a bot outside the group and a name two bots share', async () => {
++    const { client, sent } = host()
++    await expect(setGroupReplies(client, 'g', 'c')).rejects.toThrow('not in group')
++    await expect(setGroupReplies(client, 'g', 'twin')).rejects.toThrow('c, d')
++    expect(sent).toEqual([])
++  })
++})
+diff --git a/src/cli/bots/bot-group.ts b/src/cli/bots/bot-group.ts
+index 520a95698..1950e546b 100644
+--- a/src/cli/bots/bot-group.ts
++++ b/src/cli/bots/bot-group.ts
+@@ -1,5 +1,5 @@
+-// `orca bot group list|add`: the CLI reads groups and, when the owner opted in, adds bots to them.
+-import type { BotGroup } from '../../shared/bots/bot-group'
++// `orca bot group …`: the CLI reads groups and, when the owner opted in, changes members and replies.
++import type { BotGroup, BotGroupReplyMode } from '../../shared/bots/bot-group'
+ import type { CommandHandler } from '../dispatch/dispatch'
+ import { getRequiredStringFlag } from '../arguments/flags'
+ import { printResult } from '../output/command-result-output'
+@@ -47,33 +47,117 @@ function groupChanged(error: unknown): boolean {
+   )
+ }
+ 
+-/** False when the bot is already a member. Rereads once if the group changed underneath. */
+-export async function addBotToGroup(
++type GroupChange = { botIds: string[] } | { replyMode: BotGroupReplyMode }
++
++/** Sends what `plan` makes of the group as it stands; null means there is nothing to change.
++ *  Rereads once if the group changed underneath. */
++async function changeGroup(
+   client: RuntimeClient,
+   groupId: string,
+-  botId: string,
++  plan: (group: BotGroup) => GroupChange | null,
+   retry = true
+ ): Promise<boolean> {
+   const group = await findBotGroup(client, groupId)
+-  const botIds = group.members.map((member) => member.botId)
+-  if (botIds.includes(botId)) {
++  const change = plan(group)
++  if (!change) {
+     return false
+   }
+   try {
+     await callBots(client, 'bots.groups.update', {
+       groupId: group.id,
+       revision: group.revision,
+-      botIds: [...botIds, botId]
++      ...change
+     })
+   } catch (error) {
+     if (retry && groupChanged(error)) {
+-      return addBotToGroup(client, groupId, botId, false)
++      return changeGroup(client, groupId, plan, false)
+     }
+     throw error
+   }
+   return true
+ }
+ 
++const memberIds = (group: BotGroup): string[] => group.members.map((member) => member.botId)
++
++/** False when the bot is already a member. */
++export function addBotToGroup(
++  client: RuntimeClient,
++  groupId: string,
++  botId: string
++): Promise<boolean> {
++  return changeGroup(client, groupId, (group) =>
++    memberIds(group).includes(botId) ? null : { botIds: [...memberIds(group), botId] }
++  )
++}
++
++/** False when the bot is not a member. The bot and its chats stay. */
++export function removeBotFromGroup(
++  client: RuntimeClient,
++  groupId: string,
++  bot: Named
++): Promise<boolean> {
++  return changeGroup(client, groupId, (group) => {
++    const rest = memberIds(group).filter((id) => id !== bot.id)
++    if (rest.length === group.members.length) {
++      return null
++    }
++    if (rest.length === 0) {
++      throw new RuntimeClientError(
++        'invalid_argument',
++        `${bot.name} is the only member of group ${group.name}; a group keeps at least one.`
++      )
++    }
++    return { botIds: rest }
++  })
++}
++
++/** `all`, `mentions`, or a member who answers messages that name nobody. */
++export async function setGroupReplies(
++  client: RuntimeClient,
++  groupId: string,
++  replies: string
++): Promise<{ changed: boolean; label: string }> {
++  const bots = await listBots(client)
++  const word = replies.toLowerCase()
++  const bot = word === 'all' || word === 'mentions' ? null : pick(bots, replies, 'bot')
++  const replyMode: BotGroupReplyMode = bot
++    ? { kind: 'bot', botId: bot.id }
++    : { kind: word === 'all' ? 'all' : 'mentions' }
++  const changed = await changeGroup(client, groupId, (group) => {
++    if (bot && !memberIds(group).includes(bot.id)) {
++      throw new RuntimeClientError(
++        'invalid_argument',
++        `${bot.name} is not in group ${group.name}. Add it first with orca bot group add.`
++      )
++    }
++    const now = group.replyMode
++    const same =
++      now.kind === replyMode.kind &&
++      (now.kind !== 'bot' || (replyMode.kind === 'bot' && now.botId === replyMode.botId))
++    return same ? null : { replyMode }
++  })
++  return { changed, label: repliesLabel(replyMode, bots) }
++}
++
++function repliesLabel(mode: BotGroupReplyMode, bots: readonly Named[]): string {
++  if (mode.kind !== 'bot') {
++    return mode.kind === 'all' ? 'all' : 'mentions only'
++  }
++  return bots.find((bot) => bot.id === mode.botId)?.name ?? mode.botId
++}
++
++async function groupAndBot(client: RuntimeClient, flags: Parameters<CommandHandler>[0]['flags']) {
++  const group = await findBotGroup(client, getRequiredStringFlag(flags, 'group'))
++  const bot = pick(await listBots(client), getRequiredStringFlag(flags, 'bot'), 'bot')
++  return { group, bot }
++}
++
++/** The group as it now stands, for --json. */
++async function reread(client: RuntimeClient, groupId: string) {
++  const response = await listGroups(client)
++  return { response, group: pick(response.result.groups, groupId, 'group') }
++}
++
+ export const BOT_GROUP_HANDLERS: Record<string, CommandHandler> = {
+   'bot group list': async ({ client, json }) => {
+     const response = await listGroups(client)
+@@ -86,23 +170,44 @@ export const BOT_GROUP_HANDLERS: Record<string, CommandHandler> = {
+               const members = group.members.map(
+                 ({ botId }) => bots.find((bot) => bot.id === botId)?.name ?? botId
+               )
+-              return `${group.name}  id: ${group.id}\n  Members: ${members.join(', ') || 'none'}`
++              const replies = repliesLabel(group.replyMode, bots)
++              return `${group.name}  id: ${group.id}\n  Members: ${members.join(', ') || 'none'}\n  Replies: ${replies}`
+             })
+             .join('\n')
+     )
+   },
+   'bot group add': async ({ flags, client, json }) => {
+-    const group = await findBotGroup(client, getRequiredStringFlag(flags, 'group'))
+-    const bot = pick(await listBots(client), getRequiredStringFlag(flags, 'bot'), 'bot')
++    const { group, bot } = await groupAndBot(client, flags)
+     const added = await addBotToGroup(client, group.id, bot.id)
+-    const response = await listGroups(client)
+-    printResult(
+-      { ...response, result: { added, group: pick(response.result.groups, group.id, 'group') } },
+-      json,
+-      () =>
+-        added
+-          ? `Added ${bot.name} to group ${group.name}.`
+-          : `${bot.name} is already in group ${group.name}.`
++    const after = await reread(client, group.id)
++    printResult({ ...after.response, result: { added, group: after.group } }, json, () =>
++      added
++        ? `Added ${bot.name} to group ${group.name}.`
++        : `${bot.name} is already in group ${group.name}.`
++    )
++  },
++  'bot group remove': async ({ flags, client, json }) => {
++    const { group, bot } = await groupAndBot(client, flags)
++    const removed = await removeBotFromGroup(client, group.id, bot)
++    const after = await reread(client, group.id)
++    // Orca turns a removed default replier into mentions only.
++    const lostReplier =
++      removed && group.replyMode.kind === 'bot' && group.replyMode.botId === bot.id
++    printResult({ ...after.response, result: { removed, group: after.group } }, json, () =>
++      removed
++        ? `Removed ${bot.name} from group ${group.name}.${lostReplier ? ' Replies are now mentions only.' : ''}`
++        : `${bot.name} is not in group ${group.name}.`
++    )
++  },
++  'bot group set': async ({ flags, client, json }) => {
++    const group = await findBotGroup(client, getRequiredStringFlag(flags, 'group'))
++    const replies = getRequiredStringFlag(flags, 'replies')
++    const { changed, label } = await setGroupReplies(client, group.id, replies)
++    const after = await reread(client, group.id)
++    printResult({ ...after.response, result: { changed, group: after.group } }, json, () =>
++      changed
++        ? `Replies in group ${group.name}: ${label}.`
++        : `Replies in group ${group.name} are already ${label}.`
+     )
+   }
+ }
+diff --git a/src/cli/bots/bot-handler-groups.ts b/src/cli/bots/bot-handler-groups.ts
+index 405a4d297..cc0ae6d26 100644
+--- a/src/cli/bots/bot-handler-groups.ts
++++ b/src/cli/bots/bot-handler-groups.ts
+@@ -21,7 +21,7 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
+   },
+   {
+     name: 'bot-group',
+-    keys: ['bot group list', 'bot group add'],
++    keys: ['bot group list', 'bot group add', 'bot group remove', 'bot group set'],
+     load: async () => (await import('./bot-group.js')).BOT_GROUP_HANDLERS
+   },
+   {
+diff --git a/src/cli/discovery/root-help-text-secondary.ts b/src/cli/discovery/root-help-text-secondary.ts
+index 9a4d4699e..4143763a7 100644
+--- a/src/cli/discovery/root-help-text-secondary.ts
++++ b/src/cli/discovery/root-help-text-secondary.ts
+@@ -13,6 +13,7 @@ export const ROOT_HELP_TEXT_SECONDARY = [
+   '  orca account select --agent claude --account <id|email|system> [--json]',
+   '  orca host list [--include-wsl] [--json]',
+   '  orca host rm --host ssh:<target-id> [--json]',
++  '  orca host connect --host ssh:<target-id> [--json]',
+   '  orca environment add --name <name> --pairing-code <code> [--json]',
+   '  orca environment list [--json]',
+   '  orca environment show --environment <selector> [--json]',
+diff --git a/src/cli/dispatch/remote-selection-scope.ts b/src/cli/dispatch/remote-selection-scope.ts
+index 76e19e164..137baba40 100644
+--- a/src/cli/dispatch/remote-selection-scope.ts
++++ b/src/cli/dispatch/remote-selection-scope.ts
+@@ -16,6 +16,7 @@ export function ignoresRemoteSelection(
+     commandPath.join(' ') === 'host list' ||
+     // Removes ids that `host list` printed from this runtime; an ambient selection must not retarget it.
+     commandPath.join(' ') === 'host rm' ||
++    commandPath.join(' ') === 'host connect' ||
+     commandPath[0] === 'serve' ||
+     // Only `--new-window` acts on the local desktop window manager; plain `orca open --environment` reports remote status.
+     (commandPath[0] === 'open' && flags?.get('new-window') === true) ||
+diff --git a/src/cli/hosts/environment.ts b/src/cli/hosts/environment.ts
+index 91f09cad3..d59f07ea3 100644
+--- a/src/cli/hosts/environment.ts
++++ b/src/cli/hosts/environment.ts
+@@ -4,11 +4,9 @@ import { formatHostList, formatHostName, type HostNameResult } from './host-form
+ import { printResult } from '../output/command-result-output'
+ import { parseHostFlag } from './execution-host-flag'
+ import {
+-  fetchSshTargetSummaries,
+   formatSavedEnvironmentSelector,
+   listSshTargets,
+-  LOCAL_HOST_LIST_NAME,
+-  type SshTargetSummary
++  LOCAL_HOST_LIST_NAME
+ } from './host-selector-alternatives'
+ import { normalizeTypedName } from '../../shared/text/typed-name-normalization'
+ import { getDefaultUserDataPath } from '../runtime/profile/metadata'
+@@ -140,36 +138,6 @@ export const ENVIRONMENT_HANDLERS: Record<string, CommandHandler> = {
+       relayed.unknown.length > 0 ? { relayedWslUnknown: relayed.unknown } : {}
+     printResult(localSuccess({ hosts, ...relayedWslUnknown }), json, formatHostList)
+   },
+-  'host rm': async ({ client, flags, json }) => {
+-    rejectLocalPairingStoreRetargeting(
+-      flags,
+-      '`orca host rm`. It removes an SSH target from this machine\u2019s own Orca runtime, the same one `orca host list` reads.',
+-      'Run `orca host rm` on that machine to remove an SSH target registered there.'
+-    )
+-    const targetId = requireSshHostFlag(flags)
+-    // Unlike listSshTargets, this keeps runtime_unavailable instead of reporting an unknown target.
+-    const { targets } = await fetchSshTargetSummaries<SshTargetSummary>(client)
+-    const target = targets.find((candidate) => candidate.id === targetId)
+-    if (!target) {
+-      throw new RuntimeClientError(
+-        'invalid_argument',
+-        `Unknown SSH target in --host ssh:${targetId}: this Orca host has no SSH target with that id.`,
+-        {
+-          knownSshTargets: targets,
+-          nextSteps: ['Run `orca host list` to see each SSH target and its --host ssh:<id> flag.']
+-        }
+-      )
+-    }
+-    // Same RPC as the UI: the runtime tombstones the alias so the ~/.ssh/config import skips it.
+-    const response = await client.call('ssh.removeTarget', { targetId })
+-    const removed = { kind: 'ssh' as const, name: target.label, id: target.id }
+-    printResult(
+-      { ...response, result: { removed } },
+-      json,
+-      (result: { removed: typeof removed }) =>
+-        `Removed SSH target ${result.removed.name} (${result.removed.id}).`
+-    )
+-  },
+   'environment list': async ({ flags, json }) => {
+     rejectLocalPairingStoreRetargeting(
+       flags,
+@@ -252,7 +220,7 @@ async function readLocalHostDescriptor(client: RuntimeClient): Promise<HostNameR
+ }
+ 
+ // Both listings read the local pairing store; reject flags that imply a different runtime.
+-function rejectLocalPairingStoreRetargeting(
++export function rejectLocalPairingStoreRetargeting(
+   flags: Map<string, string | boolean>,
+   suffix: string,
+   crossHostNextStep: string
+@@ -262,7 +230,7 @@ function rejectLocalPairingStoreRetargeting(
+   })
+ }
+ 
+-function requireSshHostFlag(flags: Map<string, string | boolean>): string {
++export function requireSshHostFlag(flags: Map<string, string | boolean>): string {
+   const host = parseHostFlag(flags)
+   if (host?.kind === 'ssh') {
+     return host.targetId
+diff --git a/src/cli/hosts/host-connect.test.ts b/src/cli/hosts/host-connect.test.ts
+new file mode 100644
+index 000000000..18bf63150
+--- /dev/null
++++ b/src/cli/hosts/host-connect.test.ts
+@@ -0,0 +1,54 @@
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { SSH_TARGET_HANDLERS } from './ssh-target-commands'
++
++const target = { id: 'ssh-1', label: 'studio' }
++
++function connect(connectResult: () => Promise<unknown>, host = 'ssh:ssh-1') {
++  const call = vi.fn(async (method: string) => {
++    if (method === 'ssh.connect') {
++      return connectResult()
++    }
++    return { id: 'r', ok: true, result: { targets: [target] } }
++  })
++  const run = SSH_TARGET_HANDLERS['host connect']({
++    client: { call } as never,
++    flags: new Map([['host', host]]),
++    json: false
++  } as never)
++  return { call, run }
++}
++
++const answer = (status: string) => async () => ({
++  id: 'r',
++  ok: true,
++  result: { state: { status } }
++})
++
++describe('host connect', () => {
++  afterEach(() => vi.restoreAllMocks())
++
++  it('calls ssh.connect with a long timeout and prints the result', async () => {
++    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
++    const { call, run } = connect(answer('connected'))
++    await run
++    expect(call).toHaveBeenCalledWith('ssh.connect', { targetId: 'ssh-1' }, { timeoutMs: 900_000 })
++    expect(log).toHaveBeenCalledWith('Connected to SSH target studio (ssh-1).')
++  })
++
++  it('fails when the target does not end up connected', async () => {
++    await expect(connect(answer('auth-failed')).run).rejects.toThrow('did not connect: auth-failed')
++  })
++
++  it('passes on the reason the runtime refused with', async () => {
++    const refused = async () => {
++      throw new Error('SSH authentication failed')
++    }
++    await expect(connect(refused).run).rejects.toThrow('SSH authentication failed')
++  })
++
++  it('refuses a target this host does not have, without connecting', async () => {
++    const { call, run } = connect(answer('connected'), 'ssh:other')
++    await expect(run).rejects.toThrow('Unknown SSH target')
++    expect(call).not.toHaveBeenCalledWith('ssh.connect', expect.anything(), expect.anything())
++  })
++})
+diff --git a/src/cli/hosts/host-handler-groups.ts b/src/cli/hosts/host-handler-groups.ts
+index bc1531b89..d621e08bd 100644
+--- a/src/cli/hosts/host-handler-groups.ts
++++ b/src/cli/hosts/host-handler-groups.ts
+@@ -8,7 +8,6 @@ export const HOST_HANDLER_GROUPS: readonly HandlerGroup[] = [
+     keys: [
+       'host name',
+       'host list',
+-      'host rm',
+       'environment add',
+       'environment list',
+       'environment show',
+@@ -16,6 +15,11 @@ export const HOST_HANDLER_GROUPS: readonly HandlerGroup[] = [
+     ],
+     load: async () => (await import('./environment.js')).ENVIRONMENT_HANDLERS
+   },
++  {
++    name: 'ssh-target',
++    keys: ['host rm', 'host connect'],
++    load: async () => (await import('./ssh-target-commands.js')).SSH_TARGET_HANDLERS
++  },
+   {
+     name: 'managed-server',
+     keys: [
+diff --git a/src/cli/hosts/ssh-target-commands.ts b/src/cli/hosts/ssh-target-commands.ts
+new file mode 100644
+index 000000000..4c1dacd81
+--- /dev/null
++++ b/src/cli/hosts/ssh-target-commands.ts
+@@ -0,0 +1,79 @@
++import type { CommandHandler } from '../dispatch/dispatch'
++import { printResult } from '../output/command-result-output'
++import { RuntimeClientError } from '../runtime/connection/types'
++import type { RuntimeClient } from '../runtime/client'
++import { rejectLocalPairingStoreRetargeting, requireSshHostFlag } from './environment'
++import { fetchSshTargetSummaries, type SshTargetSummary } from './host-selector-alternatives'
++
++// Long enough for a first server install over a slow link.
++const SSH_CONNECT_TIMEOUT_MS = 15 * 60_000
++
++async function requireKnownSshTarget(
++  client: RuntimeClient,
++  flags: Map<string, string | boolean>
++): Promise<SshTargetSummary> {
++  const targetId = requireSshHostFlag(flags)
++  // Unlike listSshTargets, this keeps runtime_unavailable instead of reporting an unknown target.
++  const { targets } = await fetchSshTargetSummaries<SshTargetSummary>(client)
++  const target = targets.find((candidate) => candidate.id === targetId)
++  if (!target) {
++    throw new RuntimeClientError(
++      'invalid_argument',
++      `Unknown SSH target in --host ssh:${targetId}: this Orca host has no SSH target with that id.`,
++      {
++        knownSshTargets: targets,
++        nextSteps: ['Run `orca host list` to see each SSH target and its --host ssh:<id> flag.']
++      }
++    )
++  }
++  return target
++}
++
++/** The commands that act on one saved SSH target of this machine's Orca. */
++export const SSH_TARGET_HANDLERS: Record<string, CommandHandler> = {
++  'host rm': async ({ client, flags, json }) => {
++    rejectLocalPairingStoreRetargeting(
++      flags,
++      '`orca host rm`. It removes an SSH target from this machine\u2019s own Orca runtime, the same one `orca host list` reads.',
++      'Run `orca host rm` on that machine to remove an SSH target registered there.'
++    )
++    const target = await requireKnownSshTarget(client, flags)
++    // Same RPC as the UI: the runtime tombstones the alias so the ~/.ssh/config import skips it.
++    const response = await client.call('ssh.removeTarget', { targetId: target.id })
++    const removed = { kind: 'ssh' as const, name: target.label, id: target.id }
++    printResult(
++      { ...response, result: { removed } },
++      json,
++      (result: { removed: typeof removed }) =>
++        `Removed SSH target ${result.removed.name} (${result.removed.id}).`
++    )
++  },
++  'host connect': async ({ client, flags, json }) => {
++    rejectLocalPairingStoreRetargeting(
++      flags,
++      '`orca host connect`. It connects an SSH target from this machine\u2019s own Orca runtime, the same one `orca host list` reads.',
++      'Run `orca host connect` on that machine to connect an SSH target registered there.'
++    )
++    const target = await requireKnownSshTarget(client, flags)
++    // Same RPC as the UI; connecting also resumes an unfinished server install, which can take minutes.
++    const response = await client.call<{ state: { status: string } | null }>(
++      'ssh.connect',
++      { targetId: target.id },
++      { timeoutMs: SSH_CONNECT_TIMEOUT_MS }
++    )
++    const status = response.result.state?.status ?? 'disconnected'
++    if (status !== 'connected') {
++      throw new RuntimeClientError(
++        'ssh_connect_failed',
++        `SSH target ${target.label} (${target.id}) did not connect: ${status}.`
++      )
++    }
++    const connected = { kind: 'ssh' as const, name: target.label, id: target.id, status }
++    printResult(
++      { ...response, result: { connected } },
++      json,
++      (result: { connected: typeof connected }) =>
++        `Connected to SSH target ${result.connected.name} (${result.connected.id}).`
++    )
++  }
++}
+diff --git a/src/cli/specs/bot-create.ts b/src/cli/specs/bot-create.ts
+index 634709f1e..b538f20e4 100644
+--- a/src/cli/specs/bot-create.ts
++++ b/src/cli/specs/bot-create.ts
+@@ -39,7 +39,7 @@ export const BOT_CREATE_COMMAND_SPECS: CommandSpec[] = [
+   },
+   {
+     path: ['bot', 'group', 'list'],
+-    summary: 'List bot groups with their ids and members',
++    summary: 'List bot groups with their ids, members and who replies',
+     usage: 'orca bot group list [--json]',
+     allowedFlags: [...GLOBAL_FLAGS]
+   },
+@@ -49,7 +49,25 @@ export const BOT_CREATE_COMMAND_SPECS: CommandSpec[] = [
+     usage: 'orca bot group add --group <name|id> --bot <name|id> [--json]',
+     allowedFlags: [...GLOBAL_FLAGS, 'group', 'bot'],
+     notes: [
+-      'Works only while ~/.orca/allow-cli-bot-create exists on the computer running Orca. The CLI can add bots on that computer only; removing members, renaming, creating and deleting groups stay in Orca.'
++      'Works only while ~/.orca/allow-cli-bot-create exists on the computer running Orca. The CLI can add bots on that computer only; renaming, creating and deleting groups stay in Orca.'
++    ]
++  },
++  {
++    path: ['bot', 'group', 'remove'],
++    summary: 'Remove a bot from a group (needs ~/.orca/allow-cli-bot-create)',
++    usage: 'orca bot group remove --group <name|id> --bot <name|id> [--json]',
++    allowedFlags: [...GLOBAL_FLAGS, 'group', 'bot'],
++    notes: [
++      'Works only while ~/.orca/allow-cli-bot-create exists. The bot and its chats stay; a reply in progress stops as when you remove the member in Orca. A group keeps at least one bot, and removing the bot that replies changes Replies to mentions only.'
++    ]
++  },
++  {
++    path: ['bot', 'group', 'set'],
++    summary: 'Set who replies in a group (needs ~/.orca/allow-cli-bot-create)',
++    usage: 'orca bot group set --group <name|id> --replies <all|mentions|bot name|id> [--json]',
++    allowedFlags: [...GLOBAL_FLAGS, 'group', 'replies'],
++    notes: [
++      'Works only while ~/.orca/allow-cli-bot-create exists. A bot named here must already be in the group.'
+     ]
+   }
+ ]
+diff --git a/src/cli/specs/environment.ts b/src/cli/specs/environment.ts
+index ec41efcb5..77431b7ed 100644
+--- a/src/cli/specs/environment.ts
++++ b/src/cli/specs/environment.ts
+@@ -34,6 +34,19 @@ export const ENVIRONMENT_COMMAND_SPECS: CommandSpec[] = [
+     ],
+     examples: ['orca host list', 'orca host list --json', 'orca host list --include-wsl']
+   },
++  {
++    path: ['host', 'connect'],
++    summary: 'Connect one saved SSH target from this Orca host',
++    rootHelp: { section: 'Hosts', summary: 'Connect a saved SSH target' },
++    usage: 'orca host connect --host ssh:<target-id> [--json]',
++    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'host'],
++    notes: [
++      'Connects the target the same way Settings does, which also resumes an unfinished server install. Waits up to 15 minutes and exits non-zero if it does not connect.',
++      'Takes only the --host ssh:<target-id> form that `orca host list` prints.',
++      '--environment and --pairing-code are rejected rather than ignored: SSH targets are connected from this machine\u2019s own Orca runtime.'
++    ],
++    examples: ['orca host connect --host ssh:ssh-1783599077486-fyasux']
++  },
+   {
+     path: ['host', 'rm'],
+     destructive: true,
+diff --git a/src/main/runtime/rpc/methods/bot-groups-owner-cli.test.ts b/src/main/runtime/rpc/methods/bot-groups-owner-cli.test.ts
+index 2738ef53b..b80f57b86 100644
+--- a/src/main/runtime/rpc/methods/bot-groups-owner-cli.test.ts
++++ b/src/main/runtime/rpc/methods/bot-groups-owner-cli.test.ts
+@@ -11,7 +11,7 @@ const { update } = vi.hoisted(() => ({ update: vi.fn(async () => ({})) }))
+ vi.mock('../../construction/bot-subsystems-slot', () => ({
+   loadBotSubsystems: async () => ({
+     runtimeBotGroups: () => ({
+-      store: { get: () => ({ revision: 3, members: [{ botId: 'a' }] }) },
++      store: { get: () => ({ revision: 3, members: [{ botId: 'a' }, { botId: 'c' }] }) },
+       update
+     })
+   })
+@@ -50,18 +50,32 @@ async function updates(params: object, caller: RpcCallerIdentity = { kind: 'loca
+ 
+ describe('bots.groups.update from the local CLI', () => {
+   it('is refused until the owner opts in', async () => {
+-    expect(await updates({ botIds: ['a', 'b'] })).toBe(false)
++    expect(await updates({ botIds: ['a', 'c', 'b'] })).toBe(false)
++    expect(await updates({ botIds: ['a'] })).toBe(false)
++    expect(await updates({ replyMode: { kind: 'all' } })).toBe(false)
+     allow()
+-    expect(await updates({ botIds: ['a', 'b'] })).toBe(true)
++    expect(await updates({ botIds: ['a', 'c', 'b'] })).toBe(true)
+   })
+ 
+   it.each<[string, object]>([
+-    ['removing a member', { botIds: ['b'] }],
+-    ['renaming', { botIds: ['a', 'b'], name: 'x' }],
+-    ['changing who replies', { botIds: ['a'], replyMode: { kind: 'all' } }],
+-    ['the remote roster', { botIds: ['a'], remoteBots: [] }],
+-    ['an update with no roster', {}],
+-    ['a stale revision', { botIds: ['a', 'b'], revision: 2 }]
++    ['removing a member', { botIds: ['a'] }],
++    ['everyone replying', { replyMode: { kind: 'all' } }],
++    ['mentions only', { replyMode: { kind: 'mentions' } }],
++    ['one bot replying', { replyMode: { kind: 'bot', botId: 'a' } }]
++  ])('allows %s', async (_description, params) => {
++    allow()
++    expect(await updates(params)).toBe(true)
++  })
++
++  it.each<[string, object]>([
++    ['removing and adding at once', { botIds: ['a', 'b'] }],
++    ['removing everyone', { botIds: [] }],
++    ['renaming', { botIds: ['a', 'c'], name: 'x' }],
++    ['renaming alone', { name: 'x' }],
++    ['members and replies at once', { botIds: ['a'], replyMode: { kind: 'all' } }],
++    ['the remote roster', { botIds: ['a', 'c'], remoteBots: [] }],
++    ['an update with no change', {}],
++    ['a stale revision', { botIds: ['a'], revision: 2 }]
+   ])('still refuses %s', async (_description, params) => {
+     allow()
+     expect(await updates(params)).toBe(false)
+diff --git a/src/main/runtime/rpc/methods/bot-groups.ts b/src/main/runtime/rpc/methods/bot-groups.ts
+index fbdf22f56..bfe9b85b9 100644
+--- a/src/main/runtime/rpc/methods/bot-groups.ts
++++ b/src/main/runtime/rpc/methods/bot-groups.ts
+@@ -45,17 +45,21 @@ function assertRemoteRosterCaller(
+   }
+ }
+ 
+-/** The CLI may only add bots: every member stays and nothing else changes. */
+-function assertOnlyAddsBots(group: BotGroup, params: z.infer<typeof BotGroupUpdate>): void {
++/** The CLI may add members, remove members, or change who replies, one of these per update. */
++function assertCliGroupChange(group: BotGroup, params: z.infer<typeof BotGroupUpdate>): void {
+   const { botIds, name, replyMode, remoteBots } = params
+-  const onlyAdds =
++  const members = group.members.map((member) => member.botId)
++  const roster =
+     botIds !== undefined &&
+-    name === undefined &&
+     replyMode === undefined &&
+-    remoteBots === undefined &&
+-    group.members.every((member) => botIds.includes(member.botId))
+-  if (!onlyAdds) {
+-    throw new Error('From the CLI you can only add bots to a group. Change it in Orca.')
++    // Every member stays, or nobody new joins: never both at once.
++    (members.every((id) => botIds.includes(id)) ||
++      (botIds.length > 0 && botIds.every((id) => members.includes(id))))
++  const replies = botIds === undefined && replyMode !== undefined
++  if (name !== undefined || remoteBots !== undefined || !(roster || replies)) {
++    throw new Error(
++      'From the CLI you can only add or remove bots and change who replies. Change it in Orca.'
++    )
+   }
+   // The members just checked must be the ones the update replaces.
+   if (group.revision !== params.revision) {
+@@ -104,14 +108,14 @@ export const BOT_GROUP_METHODS = [
+     share: 'not-shared',
+     params: BotGroupUpdate,
+     handler: async (params, context) => {
+-      const cliMayAdd = ownerAllowsLocalCli(context)
+-      if (!cliMayAdd) {
++      const fromCli = ownerAllowsLocalCli(context)
++      if (!fromCli) {
+         assertBotGroupOwner(context)
+       }
+       assertRemoteRosterCaller(context, params.remoteBots)
+       const groups = await botGroups(context.runtime)
+-      if (cliMayAdd) {
+-        assertOnlyAddsBots(groups.store.get(params.groupId), params)
++      if (fromCli) {
++        assertCliGroupChange(groups.store.get(params.groupId), params)
+       }
+       return { group: await groups.update(params) }
+     }
+diff --git a/src/main/runtime/rpc/methods/bots-caller-gates.ts b/src/main/runtime/rpc/methods/bots-caller-gates.ts
+index f63c7b234..17c052d26 100644
+--- a/src/main/runtime/rpc/methods/bots-caller-gates.ts
++++ b/src/main/runtime/rpc/methods/bots-caller-gates.ts
+@@ -15,7 +15,7 @@ export function ownerOnly(context: RpcContext, refusal: string): void {
+   }
+ }
+ 
+-/** The owner let this computer's CLI create bots and add them to groups; never a paired agent. */
++/** The owner let this computer's CLI create bots and manage group members; never a paired agent. */
+ export function ownerAllowsLocalCli(context: Pick<RpcContext, 'caller'>): boolean {
+   return (
+     context.caller?.kind === 'local-cli' &&
 -- 
 2.50.1 (Apple Git-155)
 
