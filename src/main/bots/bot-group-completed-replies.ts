@@ -71,7 +71,10 @@ export async function completedGroupReplies(
   // for a turn that ended without one (stopped, failed). Saved on the message as it stands now.
   const settled = new Map<
     string,
-    Pick<BotGroupTurn, 'reply' | 'outcome' | 'durationMs' | 'continuedBy' | 'openerKeepsTurn'>
+    Pick<
+      BotGroupTurn,
+      'reply' | 'outcome' | 'durationMs' | 'completedAt' | 'continuedBy' | 'openerKeepsTurn'
+    >
   >()
   for (const [operationId, { items, continuedBy, openerKeepsTurn }] of read) {
     const row = items.find((item) => item.body.kind === 'turn' && item.body.state !== 'running')

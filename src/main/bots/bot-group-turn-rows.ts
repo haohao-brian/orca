@@ -28,6 +28,9 @@ function presentBotGroupPageTurn({ frozenItems, ...turn }: BotGroupTurn): BotGro
     if (turn.durationMs === undefined && end.durationMs !== undefined) {
       turn.durationMs = end.durationMs
     }
+    if (turn.completedAt === undefined && end.completedAt !== undefined) {
+      turn.completedAt = end.completedAt
+    }
   }
   if (typeof turn.reply !== 'string') {
     return turn

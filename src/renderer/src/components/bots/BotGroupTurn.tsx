@@ -32,7 +32,6 @@ import {
   withBotGroupTurnAnswer
 } from '../../../../shared/bots/bot-group'
 import type { BotGroupSession } from './BotGroupSessionReader'
-import type { NativeChatTurnStatus } from '../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 
 import { BotGroupTranscriptOwner, type useBotGroupFileContexts } from './BotGroupTranscriptOwner'
 import {
@@ -51,6 +50,8 @@ import { botCodedText } from '../../../../shared/bots/bot-failure-copy'
 import { isQuietBotGroupWake } from '../../../../shared/bots/bot-group-quiet-wake'
 import { BotGroupLimitLine } from './BotGroupLimitLine'
 import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
+import { botGroupTurnLineTime } from './bot-group-turn-line-time'
+import { botGroupTurnStatus } from './bot-group-turn-status'
 const noItems: never[] = []
 
 type BotGroupTurnProps = {
@@ -166,33 +167,8 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
     (submission?.dispatchState === 'rejected' ? submission.reason : null)
   const savedStatus = !settledLifecycle && !rejection ? botGroupSavedTurnStatus(turn) : null
   const savedEnded = savedStatus !== null && 'ended' in savedStatus
-  const status = useMemo<NativeChatTurnStatus>(
-    () =>
-      settledLifecycle
-        ? {
-            thinking: false,
-            startedAt: settledLifecycle.startedAt ?? null,
-            workedSeconds:
-              (settledLifecycle.durationMs ??
-                (settledLifecycle.completedAt !== undefined &&
-                settledLifecycle.startedAt !== undefined
-                  ? settledLifecycle.completedAt - settledLifecycle.startedAt
-                  : 0)) / 1000,
-            verdict: settledLifecycle.outcome
-          }
-        : savedStatus && 'workedSeconds' in savedStatus
-          ? {
-              thinking: false,
-              startedAt: null,
-              workedSeconds: savedStatus.workedSeconds,
-              verdict: savedStatus.verdict
-            }
-          : {
-              thinking: false,
-              startedAt: lifecycle?.startedAt ?? null,
-              workedSeconds: null,
-              verdict: lifecycle?.outcome
-            },
+  const status = useMemo(
+    () => botGroupTurnStatus(lifecycle, settledLifecycle, savedStatus),
     [lifecycle, savedStatus, settledLifecycle]
   )
   const projection = useMemo(() => desktopStructuredTranscript.transcript(items), [items])
@@ -349,6 +325,20 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
           onKeyDown={(event) => closeNativeChatSubagentOnEscape(event, subagentKey)}
         >
           <NativeChatWorkingStatus
+            at={
+              rejection || membershipEnded
+                ? undefined
+                : botGroupTurnLineTime({
+                    turn,
+                    settled: settledLifecycle,
+                    startedAt: lifecycle?.startedAt,
+                    working,
+                    finished,
+                    waiting,
+                    queued: Boolean(queued),
+                    submission
+                  })
+            }
             bot={{ name: turn.botName, src, outfit, fallback: botFallback(bot), showName: true }}
             {...status}
             pendingLabel={pendingLabel}

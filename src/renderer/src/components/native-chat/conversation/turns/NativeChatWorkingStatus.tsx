@@ -10,6 +10,7 @@ import {
 } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { AgentTurnOutcome } from '../../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
 import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
+import { NativeChatLineTime } from './native-chat-line-time'
 import { NativeChatTimelineRightSlot } from '../../messages/events/native-chat-timeline-row'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
@@ -54,7 +55,8 @@ export function NativeChatWorkingStatus({
   expanded = false,
   onToggleExpanded,
   actions,
-  joinsBelow = false
+  joinsBelow = false,
+  at
 }: {
   bot?: BotChatIdentity | null
   pendingLabel?: string
@@ -68,6 +70,8 @@ export function NativeChatWorkingStatus({
   /** A work or compaction row sits right below, so the line draws it the small gap under it
    *  (`-mb-2`; the slot estimate agrees). */
   joinsBelow?: boolean
+  /** When the turn ended, or started while it runs. Rooms pass it; chat panes don't. */
+  at?: number
 }): React.JSX.Element {
   const t = useTranslate()
   const elapsedSeconds = useNativeChatElapsedSeconds(
@@ -112,6 +116,13 @@ export function NativeChatWorkingStatus({
       />
     ) : null
   const active = workedSeconds == null && !pendingLabel
+  const time =
+    at === undefined ? null : (
+      <>
+        <NativeChatLineTime at={at} />
+        {' · '}
+      </>
+    )
   const content = bot?.showName ? (
     <>
       <span className="flex min-w-0 items-center gap-2 @max-[18em]/turn:gap-1">
@@ -121,7 +132,14 @@ export function NativeChatWorkingStatus({
         </span>
       </span>
       <span className="flex min-w-0 items-center gap-1 text-balance @max-[18em]/turn:col-span-full @max-[18em]/turn:text-xs">
-        {label}
+        {time ? (
+          <span>
+            {time}
+            {label}
+          </span>
+        ) : (
+          label
+        )}
         {caret}
       </span>
     </>

@@ -2,6 +2,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import type { BotGroupMessage } from '../../../../shared/bots/bot-group'
 import { botGroupPeerLine } from '../../../../shared/bots/bot-group-peer-line'
+import { NativeChatLineTime } from '../native-chat/conversation/turns/native-chat-line-time'
 
 /** A bot-to-bot hand-off: who asked whom, or whose reply the asker read, between the owner's messages. */
 export function BotGroupPeerRequestLine({
@@ -14,6 +15,8 @@ export function BotGroupPeerRequestLine({
   const line = botGroupPeerLine(message)
   return (
     <p data-group-peer-request className="text-center text-xs text-chat-foreground-faint">
+      <NativeChatLineTime at={message.createdAt} />
+      {' · '}
       {line.kind === 'asked'
         ? t('bots.groups.peerAsked', '{{from}} asked {{to}}', line)
         : line.kind === 'told'
