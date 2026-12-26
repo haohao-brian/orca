@@ -1,7 +1,7 @@
-From 83e8a5fb5d38404389b2e3e7267d0c8f5c0e8158 Mon Sep 17 00:00:00 2001
+From 2859797849eb179f72d9d83933e72585192b4f57 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 18:30:03 +0800
-Subject: [PATCH 1/4] feat(cli): let the owner opt in to creating bots and
+Subject: [PATCH 1/5] feat(cli): let the owner opt in to creating bots and
  adding them to groups from the CLI
 
 With ~/.orca/allow-cli-bot-create present, this computer's CLI may create a bot and
@@ -766,10 +766,10 @@ index 4cd7ef5f6..13c8798f6 100644
 2.50.1 (Apple Git-155)
 
 
-From 9dde1ae6b2b0c48963c8a2de18a3684cc97272f3 Mon Sep 17 00:00:00 2001
+From 6f0ae678358da46537d370c221b171993d3214dd Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH 2/4] feat(bot-group): show date and time on group status lines
+Subject: [PATCH 2/5] feat(bot-group): show date and time on group status lines
 
 ---
  src/main/bots/bot-group-completed-replies.ts  |   5 +-
@@ -1317,10 +1317,10 @@ index a9d9fe92a..54be9a7ca 100644
 2.50.1 (Apple Git-155)
 
 
-From d5dd3e3ab4dee48767567ce79299ea6378c870ed Mon Sep 17 00:00:00 2001
+From 748e0eebbe6b26ea2ef4be9458c7e3ada36f2a42 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH 3/4] fix(orcad): start the server over SSH when nohup cannot
+Subject: [PATCH 3/5] fix(orcad): start the server over SSH when nohup cannot
  detach
 
 ---
@@ -1416,10 +1416,10 @@ index d276e8163..7cb4c7ce4 100644
 2.50.1 (Apple Git-155)
 
 
-From 7c89e98ad4e4c8d8a15b2339e836ee4803169a68 Mon Sep 17 00:00:00 2001
+From 6e83dd1cf192acd22ea914cb0398823fdbbd69dc Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH 4/4] feat(cli): remove group members, set who replies, and
+Subject: [PATCH 4/5] feat(cli): remove group members, set who replies, and
  connect an SSH host
 
 ---
@@ -2172,6 +2172,31 @@ index f63c7b234..17c052d26 100644
  export function ownerAllowsLocalCli(context: Pick<RpcContext, 'caller'>): boolean {
    return (
      context.caller?.kind === 'local-cli' &&
+-- 
+2.50.1 (Apple Git-155)
+
+
+From 65d73d42667ea3bc4d7b41a3d482c4925d34281c Mon Sep 17 00:00:00 2001
+From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 10:41:14 +0800
+Subject: [PATCH 5/5] fix(cli): drop the root help field v1.4.322 does not have
+
+---
+ src/cli/specs/environment.ts | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/src/cli/specs/environment.ts b/src/cli/specs/environment.ts
+index 77431b7ed..f83ba20a3 100644
+--- a/src/cli/specs/environment.ts
++++ b/src/cli/specs/environment.ts
+@@ -37,7 +37,6 @@ export const ENVIRONMENT_COMMAND_SPECS: CommandSpec[] = [
+   {
+     path: ['host', 'connect'],
+     summary: 'Connect one saved SSH target from this Orca host',
+-    rootHelp: { section: 'Hosts', summary: 'Connect a saved SSH target' },
+     usage: 'orca host connect --host ssh:<target-id> [--json]',
+     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'host'],
+     notes: [
 -- 
 2.50.1 (Apple Git-155)
 
