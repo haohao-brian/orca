@@ -1,7 +1,7 @@
-From 2859797849eb179f72d9d83933e72585192b4f57 Mon Sep 17 00:00:00 2001
+From 55f2b36ca9dd046ecf14a5e58ea51edaa49e02b6 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 18:30:03 +0800
-Subject: [PATCH 1/5] feat(cli): let the owner opt in to creating bots and
+Subject: [PATCH 1/6] feat(cli): let the owner opt in to creating bots and
  adding them to groups from the CLI
 
 With ~/.orca/allow-cli-bot-create present, this computer's CLI may create a bot and
@@ -766,10 +766,10 @@ index 4cd7ef5f6..13c8798f6 100644
 2.50.1 (Apple Git-155)
 
 
-From 6f0ae678358da46537d370c221b171993d3214dd Mon Sep 17 00:00:00 2001
+From a5bdcbceb7600fcd65f05f95db02aff80ba619b3 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH 2/5] feat(bot-group): show date and time on group status lines
+Subject: [PATCH 2/6] feat(bot-group): show date and time on group status lines
 
 ---
  src/main/bots/bot-group-completed-replies.ts  |   5 +-
@@ -1317,10 +1317,10 @@ index a9d9fe92a..54be9a7ca 100644
 2.50.1 (Apple Git-155)
 
 
-From 748e0eebbe6b26ea2ef4be9458c7e3ada36f2a42 Mon Sep 17 00:00:00 2001
+From 2f2903c478dff080b9d82d01218b82799fbe8515 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH 3/5] fix(orcad): start the server over SSH when nohup cannot
+Subject: [PATCH 3/6] fix(orcad): start the server over SSH when nohup cannot
  detach
 
 ---
@@ -1416,10 +1416,10 @@ index d276e8163..7cb4c7ce4 100644
 2.50.1 (Apple Git-155)
 
 
-From 6e83dd1cf192acd22ea914cb0398823fdbbd69dc Mon Sep 17 00:00:00 2001
+From a1209f528395ca221cea6d907ee4d18fb4302fa8 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH 4/5] feat(cli): remove group members, set who replies, and
+Subject: [PATCH 4/6] feat(cli): remove group members, set who replies, and
  connect an SSH host
 
 ---
@@ -2176,10 +2176,10 @@ index f63c7b234..17c052d26 100644
 2.50.1 (Apple Git-155)
 
 
-From 65d73d42667ea3bc4d7b41a3d482c4925d34281c Mon Sep 17 00:00:00 2001
+From b1aef8c137b0c59881247a1be4380099aa2abaa5 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:41:14 +0800
-Subject: [PATCH 5/5] fix(cli): drop the root help field v1.4.322 does not have
+Subject: [PATCH 5/6] fix(cli): drop the root help field v1.4.322 does not have
 
 ---
  src/cli/specs/environment.ts | 1 -
@@ -2197,6 +2197,128 @@ index 77431b7ed..f83ba20a3 100644
      usage: 'orca host connect --host ssh:<target-id> [--json]',
      allowedFlags: [...LOCAL_COMMAND_FLAGS, 'host'],
      notes: [
+-- 
+2.50.1 (Apple Git-155)
+
+
+From fb87580e11b47cfac6bce114bf95dda5b9c6ea6f Mon Sep 17 00:00:00 2001
+From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 18:16:33 +0800
+Subject: [PATCH 6/6] feat(bots): prefer idle bots, then a new bot, before
+ starting a worker
+
+---
+ src/main/bots/bot-preamble-budget.test.ts | 13 +++++++++++--
+ src/main/bots/bot-preamble.ts             |  2 +-
+ src/main/bots/bot-work-turn-note.test.ts  |  6 +++---
+ src/main/bots/bot-work-turn-note.ts       |  6 +++---
+ 4 files changed, 18 insertions(+), 9 deletions(-)
+
+diff --git a/src/main/bots/bot-preamble-budget.test.ts b/src/main/bots/bot-preamble-budget.test.ts
+index 9d6118581..b26103a77 100644
+--- a/src/main/bots/bot-preamble-budget.test.ts
++++ b/src/main/bots/bot-preamble-budget.test.ts
+@@ -60,7 +60,7 @@ describe('bot preamble size, placement and safety budget', () => {
+       })
+ 
+       // Delegation stays at the top; SOUL.md and MEMORY.md stay at the end.
+-      const delegationPos = full.indexOf('Delegate code work to workers')
++      const delegationPos = full.indexOf('Delegate code work, workers last')
+       const identityPos = full.indexOf('## Who you act as')
+       const rulesPos = full.indexOf('## Core rules')
+       const guidesPos = full.indexOf('## On-demand guides')
+@@ -81,6 +81,15 @@ describe('bot preamble size, placement and safety budget', () => {
+       expect(full).toContain('small, clear local file edits or renames in a folder the user names')
+       expect(full).toContain(`--agent ${agent}`)
+ 
++      // Idle bots, then a new bot, come before any worker.
++      const idleBotPos = full.indexOf('to an idle bot that can do it')
++      const createBotPos = full.indexOf('`orca bot create` one (tell your owner)')
++      const workerStartPos = full.indexOf('orca orchestration worker-start')
++      expect(idleBotPos).toBeGreaterThan(-1)
++      expect(idleBotPos).toBeLessThan(createBotPos)
++      expect(createBotPos).toBeLessThan(workerStartPos)
++      expect(full).toContain('a worker (reopened ones count) only if neither works')
++
+       // Woken-place identity rule.
+       expect(full).toContain('you speak as yourself, the bot; GitHub and Linear show the Orca app')
+       expect(full).toContain(
+@@ -156,7 +165,7 @@ describe('bot preamble size, placement and safety budget', () => {
+       expect(unconnectedFull).toBe(expectedUnconnected)
+ 
+       // Non-wake rules stay intact for unconnected bots.
+-      expect(unconnectedFull).toContain('Delegate code work to workers')
++      expect(unconnectedFull).toContain('Delegate code work, workers last')
+       expect(unconnectedFull).toContain(
+         "Everything else is work, done as your owner with the service's own tool"
+       )
+diff --git a/src/main/bots/bot-preamble.ts b/src/main/bots/bot-preamble.ts
+index 4f40620a8..13f0e31b3 100644
+--- a/src/main/bots/bot-preamble.ts
++++ b/src/main/bots/bot-preamble.ts
+@@ -44,7 +44,7 @@ const botCliAlias = (cli: string): string =>
+   cli === 'orca' ? '' : `Run Orca CLI commands as \`${cli}\` (written \`orca\` below).`
+ 
+ const botDelegation = (agent: BotAgent): string =>
+-  `**Delegate code work to workers:** You are a coordinator: hand repo code work (bugs, file reads, builds/tests, scripts) to a worker unless \`SOUL.md\` says otherwise; vague bugs get an investigating worker, not questions. Check \`orca repo list\`, \`orca worktree ps\`, and \`orca bot work list\` (workers/PR links); without reading repo files (\`ls\`/\`git log\` included), continue a worker you started on that work (live, finished, or closed) via \`orca orchestration send --to dispatch:<id> --subject '<title>' --body '...'\` (reopens saved chat; default/\`handoff\`, no \`--on\`), or start one (\`orca orchestration worker-start --worktree new-child --repo <project> --agent ${agent} --spec '...'\`, or \`--worktree <selector>\` omitting \`--repo\` for an existing workspace/PR with no worker to continue or named by owner/\`SOUL.md\`; \`--on <server>\` on a paired server; never touch unrelated active workspaces; \`orca skills get orchestration\`). Unrelated work, blind reviews, or fresh starts get a new worker. Ask one short question only if project is unclear (\`orca bot list\` first). Reply in one line with what you started/sent, then end your turn. Do yourself: questions, quick service lookups/edits (\`orca\`, \`gh\`, \`linear\`, \`slack\`), your notes/skills, and small, clear local file edits or renames in a folder the user names (no repo lookup or worker message needed unless a live worker edits those files).`
++  `**Delegate code work, workers last:** You are a coordinator: unless \`SOUL.md\` says otherwise, hand repo code work (bugs, file reads, tests, scripts) to an idle bot that can do it, earlier author first (\`orca bot list\`; mail \`bot:<name>\`), else \`orca bot create\` one (tell your owner); a worker (reopened ones count) only if neither works, reason on the item. Investigate vague bugs, don't ask. Check \`orca repo list\`, \`worktree ps\`, \`bot work list\`; without reading repo files (incl. \`ls\`/\`git log\`), continue your worker on that work (live/finished/closed) via \`orca orchestration send --to dispatch:<id> --subject '<title>' --body '...'\` (reopens saved chat; default/\`handoff\`, no \`--on\`), or start one (\`orca orchestration worker-start --worktree new-child --repo <project> --agent ${agent} --spec '...'\`, or \`--worktree <selector>\` without \`--repo\` for a workspace/PR with no worker or named by owner/\`SOUL.md\`; \`--on <server>\` on a paired server; never touch unrelated active workspaces; \`orca skills get orchestration\`). Unrelated work, blind reviews: another bot or worker. Ask one short question only if project is unclear. Say in one line what you sent, end your turn. Do yourself: questions, quick service lookups/edits (\`orca\`, \`gh\`, \`linear\`, \`slack\`), your notes/skills, and small, clear local file edits or renames in a folder the user names (no lookup or worker mail unless a live worker edits them).`
+ 
+ const WHO_YOU_ACT_AS_WOKEN =
+   "- Where you were woken (the GitHub issue or pull request, Linear issue or Slack thread Orca's note names) you speak as yourself, the bot; GitHub and Linear show the Orca app. Your final message posts there; anything before it goes through `orca bot reply`. Never comment, review or post there with `gh`, `orca linear`, `orca slack` or an MCP server: that answers twice, the second time under your owner's name."
+diff --git a/src/main/bots/bot-work-turn-note.test.ts b/src/main/bots/bot-work-turn-note.test.ts
+index 6208f0647..a3f9c33fc 100644
+--- a/src/main/bots/bot-work-turn-note.test.ts
++++ b/src/main/bots/bot-work-turn-note.test.ts
+@@ -45,7 +45,7 @@ describe('botWorkTurnNote', () => {
+ 
+     expect(note).toContain(`--worktree 'id:repo-1::/home/me/My Work/$HOME'\\''s' --spec '...'`)
+     expect(note).toContain(
+-      'Unless `SOUL.md` has you do code work yourself, start a new worker in its workspace for code follow-ups'
++      'Unless `SOUL.md` has you do code work yourself or an idle bot can take it, start a new worker in its workspace for code follow-ups'
+     )
+   })
+ 
+@@ -63,7 +63,7 @@ describe('botWorkTurnNote', () => {
+     })
+     expect(runningNote).toContain("this conversation's worker is")
+     expect(runningNote).toContain(
+-      'Unless `SOUL.md` has you do code work yourself, send code follow-ups on its work to it'
++      'Unless `SOUL.md` has you do code work yourself or an idle bot can take it, send code follow-ups on its work to it'
+     )
+     expect(runningNote).toContain(
+       'handle quick questions or small, clear local file edits/renames yourself without messaging it (unless it is actively editing those exact files or you are asked to tell it)'
+@@ -71,7 +71,7 @@ describe('botWorkTurnNote', () => {
+ 
+     const unknownNote = botWorkTurnNote({ row, worker: null, workspace: null })
+     expect(unknownNote).toContain(
+-      'Unless `SOUL.md` has you do code work yourself, send code follow-ups on its work to it'
++      'Unless `SOUL.md` has you do code work yourself or an idle bot can take it, send code follow-ups on its work to it'
+     )
+     expect(unknownNote).toContain(
+       'handle quick questions or small, clear local file edits/renames yourself'
+diff --git a/src/main/bots/bot-work-turn-note.ts b/src/main/bots/bot-work-turn-note.ts
+index ec6585c52..926a0a853 100644
+--- a/src/main/bots/bot-work-turn-note.ts
++++ b/src/main/bots/bot-work-turn-note.ts
+@@ -31,7 +31,7 @@ export function botWorkTurnNote(
+   const send = (dispatchId: string) =>
+     `\`${cliCommand} orchestration send --to dispatch:${dispatchId}\``
+   if (!worker) {
+-    return `[Orca: this conversation's worker is dispatch:${row.dispatchId}, whose state can't be read now. Unless \`SOUL.md\` has you do code work yourself, send code follow-ups on its work to it with ${send(row.dispatchId)} rather than starting a second worker; handle quick questions or small, clear local file edits/renames yourself; a new, unrelated code task may start a new worker.]`
++    return `[Orca: this conversation's worker is dispatch:${row.dispatchId}, whose state can't be read now. Unless \`SOUL.md\` has you do code work yourself or an idle bot can take it, send code follow-ups on its work to it with ${send(row.dispatchId)} rather than starting a second worker; handle quick questions or small, clear local file edits/renames yourself; a new, unrelated code task goes to an idle bot first, a new worker last.]`
+   }
+   const where = workspace ? ` in ${cleanBotWorkText(workspace.name)}` : ''
+   const on = worker.hostName ? ` on ${cleanBotWorkText(worker.hostName)}` : ''
+@@ -41,7 +41,7 @@ export function botWorkTurnNote(
+     const worktree = worker.worktreeId
+       ? ` --worktree ${quotePosixShellUnlessPlain(`id:${worker.worktreeId}`)}`
+       : ''
+-    return `[Orca: this conversation's worker was ${who}. Its server takes no follow-ups for it. Unless \`SOUL.md\` has you do code work yourself, start a new worker in its workspace for code follow-ups: \`${cliCommand} orchestration worker-start --on ${quotePosixDoubleQuotedUnlessPlain(cleanBotWorkText(worker.hostName ?? worker.host))}${worktree} --spec '...'\`.]`
++    return `[Orca: this conversation's worker was ${who}. Its server takes no follow-ups for it. Unless \`SOUL.md\` has you do code work yourself or an idle bot can take it, start a new worker in its workspace for code follow-ups: \`${cliCommand} orchestration worker-start --on ${quotePosixDoubleQuotedUnlessPlain(cleanBotWorkText(worker.hostName ?? worker.host))}${worktree} --spec '...'\`.]`
+   }
+-  return `[Orca: this conversation's worker is ${who}. Unless \`SOUL.md\` has you do code work yourself, send code follow-ups on its work to it with ${send(worker.dispatchId)} rather than starting a second worker; handle quick questions or small, clear local file edits/renames yourself without messaging it (unless it is actively editing those exact files or you are asked to tell it); a new, unrelated code task may start a new worker.]`
++  return `[Orca: this conversation's worker is ${who}. Unless \`SOUL.md\` has you do code work yourself or an idle bot can take it, send code follow-ups on its work to it with ${send(worker.dispatchId)} rather than starting a second worker; handle quick questions or small, clear local file edits/renames yourself without messaging it (unless it is actively editing those exact files or you are asked to tell it); a new, unrelated code task goes to an idle bot first, a new worker last.]`
+ }
 -- 
 2.50.1 (Apple Git-155)
 
