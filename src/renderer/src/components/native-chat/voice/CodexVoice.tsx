@@ -206,20 +206,22 @@ function CodexVoice({
                   )
 
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-2 py-1 text-sm">
-      <span role="status" className="min-w-0 flex-1 break-words">
-        <strong className="font-medium">{name}</strong> · {label}
-      </span>
-      {!active && !unavailable && (
-        <Button type="button" size="sm" onClick={() => void start()}>
-          {t('components.native-chat.voice.start', 'Start voice')}
+    <div className="mx-auto w-full max-w-(--chat-content-max-width) shrink-0 px-3 pt-2 sm:px-4">
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 py-1 pr-1 pl-3 text-sm">
+        <span role="status" className="min-w-0 flex-1 break-words">
+          <strong className="font-medium">{name}</strong> · {label}
+        </span>
+        {!active && !unavailable && (
+          <Button type="button" size="sm" onClick={() => void start()}>
+            {t('components.native-chat.voice.start', 'Start voice')}
+          </Button>
+        )}
+        <Button type="button" size="sm" variant={active ? 'outline' : 'ghost'} onClick={onClose}>
+          {active
+            ? t('components.native-chat.voice.end', 'End voice')
+            : t('components.native-chat.voice.close', 'Close')}
         </Button>
-      )}
-      <Button type="button" size="sm" variant={active ? 'outline' : 'ghost'} onClick={onClose}>
-        {active
-          ? t('components.native-chat.voice.end', 'End voice')
-          : t('components.native-chat.voice.close', 'Close')}
-      </Button>
+      </div>
     </div>
   )
 }

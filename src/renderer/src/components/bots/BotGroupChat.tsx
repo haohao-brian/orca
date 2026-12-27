@@ -274,7 +274,6 @@ export function BotGroupChat({
         {group && roomName && !surface.find.isOpen && (messages.length > 0 || pendingRow) ? (
           <BotGroupChatHeader group={group} title={roomName} />
         ) : null}
-        {voice.panel(transport)}
         <NativeChatDockTranscript>
           <NativeChatMentionNamesContext.Provider value={mentionNames}>
             <NativeChatTranscriptViewport
@@ -378,6 +377,7 @@ export function BotGroupChat({
               onError={setError}
             />
           ) : null}
+          {voice.panel(transport)}
           <GroupComposer
             ref={composerRef}
             terminalTabId={tabId}

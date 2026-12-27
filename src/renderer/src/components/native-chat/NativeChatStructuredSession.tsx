@@ -264,7 +264,6 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               handOff
             )}
             <NativeChatWorkerAutoCloseBanner pane={activeProps} />
-            {voice.panel(transport)}
             <NativeChatDockTranscript>
               <workerChip.NativeChatWorkerChipHost chip={subagents.chip}>
                 <NativeChatContextClearFade
@@ -365,6 +364,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 transport,
                 submits
               )}
+              {voice.panel(transport)}
               <NativeChatStructuredComposerTrayStack
                 hideTabStrips={prompt !== null}
                 runtimeContext={imageRuntimeContext}

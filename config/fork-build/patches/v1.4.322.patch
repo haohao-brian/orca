@@ -2378,7 +2378,7 @@ Also opens the panel by typing /voice.
  ...tive-chat-structured-composer-transport.ts |   5 +-
  .../native-chat-composer-field-props.ts       |   2 +
  .../tasks/dock/worker-dock-stack-fixture.tsx  |   3 +-
- .../native-chat/voice/CodexVoice.tsx          | 225 ++++++++++++++++
+ .../native-chat/voice/CodexVoice.tsx          | 227 +++++++++++++++++
  .../native-chat/voice/CodexVoiceButton.tsx    |  34 +++
  .../native-chat/voice/codex-voice-call.ts     | 112 ++++++++
  src/renderer/src/i18n/locales/en.json         |  14 +
@@ -2391,7 +2391,7 @@ Also opens the panel by typing /voice.
  .../relay/client/relay-stream-unsubscribe.ts  |   2 +-
  .../rpc-params-catalog.generated.ts           |   4 +
  .../structured-agent-session-params.ts        |  16 ++
- 53 files changed, 1571 insertions(+), 127 deletions(-)
+ 53 files changed, 1573 insertions(+), 127 deletions(-)
  create mode 100644 src/main/codex/structured/threads/codex-voice.test.ts
  create mode 100644 src/main/codex/structured/threads/codex-voice.ts
  create mode 100644 src/main/ipc/profiles/orca-profile-auth-status-broadcast.test.ts
@@ -3889,7 +3889,7 @@ index 000000000..5f2417968
 +  }
 +})
 diff --git a/src/renderer/src/components/bots/BotGroupChat.tsx b/src/renderer/src/components/bots/BotGroupChat.tsx
-index 955cebf90..090623e89 100644
+index 955cebf90..66b5f8e93 100644
 --- a/src/renderer/src/components/bots/BotGroupChat.tsx
 +++ b/src/renderer/src/components/bots/BotGroupChat.tsx
 @@ -106,14 +106,13 @@ export function BotGroupChat({
@@ -3917,14 +3917,14 @@ index 955cebf90..090623e89 100644
        onSent,
        onError: setError,
        onSubmitted: jumpToLatest
-@@ -257,6 +257,7 @@ export function BotGroupChat({
-         {group && roomName && !surface.find.isOpen && (messages.length > 0 || pendingRow) ? (
-           <BotGroupChatHeader group={group} title={roomName} />
-         ) : null}
-+        {voice.panel(transport)}
-         <NativeChatDockTranscript>
-           <NativeChatMentionNamesContext.Provider value={mentionNames}>
-             <NativeChatTranscriptViewport
+@@ -359,6 +359,7 @@ export function BotGroupChat({
+               onError={setError}
+             />
+           ) : null}
++          {voice.panel(transport)}
+           <GroupComposer
+             ref={composerRef}
+             terminalTabId={tabId}
 diff --git a/src/renderer/src/components/bots/BotGroupSessionReader.tsx b/src/renderer/src/components/bots/BotGroupSessionReader.tsx
 index 08d539f99..40cf20e45 100644
 --- a/src/renderer/src/components/bots/BotGroupSessionReader.tsx
@@ -4054,7 +4054,7 @@ index 484963845..cf72f02a8 100644
      sessionId: uploadSessionId ?? `${BOT_GROUP_DRAFT_SCOPE_PREFIX}${roomId}`,
      runtimeEnvironmentId,
 diff --git a/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx b/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
-index 7c3949693..015ada72a 100644
+index 7c3949693..0eefc2430 100644
 --- a/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
 +++ b/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
 @@ -1,4 +1,5 @@
@@ -4090,18 +4090,16 @@ index 7c3949693..015ada72a 100644
      props: activeProps,
      controller,
      forks,
-@@ -262,8 +259,9 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
-               handOff
+@@ -263,7 +260,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
              )}
              <NativeChatWorkerAutoCloseBanner pane={activeProps} />
-+            {voice.panel(transport)}
              <NativeChatDockTranscript>
 -              <NativeChatWorkerChipHost chip={subagents.chip}>
 +              <workerChip.NativeChatWorkerChipHost chip={subagents.chip}>
                  <NativeChatContextClearFade
                    clearing={controller.contextClear.clearing && viewState.kind !== 'error'}
                    overlay={
-@@ -288,8 +286,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+@@ -288,8 +285,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                        <NativeChatOrcaStopContext.Provider value={continuation.view}>
                          <NativeChatHostSetupContext.Provider value={setup}>
                            <BotChatSwitchScopeContext.Provider value={switchScope}>
@@ -4112,7 +4110,7 @@ index 7c3949693..015ada72a 100644
                                target={props.target}
                              >
                                {(timedRows) => (
-@@ -318,17 +316,17 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+@@ -318,17 +315,17 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                                    runtimeContext={imageRuntimeContext}
                                    deliveryNotices={deliveryNotices}
                                    {...{ turnBot, botHome: bot.kickoff, timedRows, transport }}
@@ -4133,6 +4131,14 @@ index 7c3949693..015ada72a 100644
              </NativeChatDockTranscript>
              <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
                {subagents.dock}
+@@ -360,6 +357,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+                 transport,
+                 submits
+               )}
++              {voice.panel(transport)}
+               <NativeChatStructuredComposerTrayStack
+                 hideTabStrips={prompt !== null}
+                 runtimeContext={imageRuntimeContext}
 diff --git a/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx b/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx
 index 2e4305ea9..0955bf8c3 100644
 --- a/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx
@@ -4504,10 +4510,10 @@ index 535cae431..2ace04db1 100644
          disabled={false}
 diff --git a/src/renderer/src/components/native-chat/voice/CodexVoice.tsx b/src/renderer/src/components/native-chat/voice/CodexVoice.tsx
 new file mode 100644
-index 000000000..3e4a50b7d
+index 000000000..9b3acfe92
 --- /dev/null
 +++ b/src/renderer/src/components/native-chat/voice/CodexVoice.tsx
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,227 @@
 +import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 +import { Button } from '@/components/ui/button'
 +import { useTranslate } from '@/i18n/use-translate'
@@ -4716,20 +4722,22 @@ index 000000000..3e4a50b7d
 +                  )
 +
 +  return (
-+    <div className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-2 py-1 text-sm">
-+      <span role="status" className="min-w-0 flex-1 break-words">
-+        <strong className="font-medium">{name}</strong> · {label}
-+      </span>
-+      {!active && !unavailable && (
-+        <Button type="button" size="sm" onClick={() => void start()}>
-+          {t('components.native-chat.voice.start', 'Start voice')}
++    <div className="mx-auto w-full max-w-(--chat-content-max-width) shrink-0 px-3 pt-2 sm:px-4">
++      <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 py-1 pr-1 pl-3 text-sm">
++        <span role="status" className="min-w-0 flex-1 break-words">
++          <strong className="font-medium">{name}</strong> · {label}
++        </span>
++        {!active && !unavailable && (
++          <Button type="button" size="sm" onClick={() => void start()}>
++            {t('components.native-chat.voice.start', 'Start voice')}
++          </Button>
++        )}
++        <Button type="button" size="sm" variant={active ? 'outline' : 'ghost'} onClick={onClose}>
++          {active
++            ? t('components.native-chat.voice.end', 'End voice')
++            : t('components.native-chat.voice.close', 'Close')}
 +        </Button>
-+      )}
-+      <Button type="button" size="sm" variant={active ? 'outline' : 'ghost'} onClick={onClose}>
-+        {active
-+          ? t('components.native-chat.voice.end', 'End voice')
-+          : t('components.native-chat.voice.close', 'Close')}
-+      </Button>
++      </div>
 +    </div>
 +  )
 +}
