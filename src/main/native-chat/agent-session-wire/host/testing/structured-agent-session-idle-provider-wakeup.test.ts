@@ -62,6 +62,49 @@ it('wakes the same conversation for voice and rejects a stale call without inven
   }
 })
 
+it('waits for a chat that is still starting before it prepares voice', async () => {
+  const rig = await createQueuedMessageTestRig({
+    starting: true,
+    restartable: true,
+    wrapAdapter: (provider) => ({
+      ...provider,
+      runningPermissionMode: () => 'ask',
+      openVoice: () => () => {}
+    })
+  })
+  try {
+    const { host, store } = rig
+    const { sessions, runtimeState } = host.collaboratorsForTests()
+    const fence = () => store.getRecord(SESSION)!.lease.runtimeFence
+    const target = () => ({ sessionId: SESSION, fence: fence(), assertAccess: () => {} })
+    rig.proveOpen()
+    await eventually(() => expect(sessions.get(SESSION)?.child?.phase).toBe('ready'))
+    await store.replaceSessionOptions({
+      sessionId: SESSION,
+      fence: fence(),
+      permissionMode: 'ask',
+      now: NOW
+    })
+    await host.releaseIdleSession(SESSION)
+
+    const woken = host.mutations.voice.prepare(target(), 'person')
+    await eventually(() => {
+      expect(store.getRecord(SESSION)?.lease.claimStatus).toBe('live')
+      expect(runtimeState.startFlights.has(SESSION)).toBe(true)
+      expect(sessions.get(SESSION)?.child?.phase).toBe('starting')
+    })
+    let settled = false
+    const joined = host.mutations.voice.prepare(target(), 'person').finally(() => (settled = true))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(settled).toBe(false)
+    rig.proveOpen()
+    expect(await joined).toEqual({ fence: fence() })
+    expect(await woken).toEqual({ fence: fence() })
+  } finally {
+    await rig.dispose()
+  }
+})
+
 for (const committed of [false, true]) {
   it(`keeps a finished run's agent when the next turn ${committed ? 'commits' : 'arrives'} during early release`, async () => {
     let injected = false

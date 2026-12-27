@@ -59,7 +59,8 @@ export function structuredAgentSessionVoice(
       const claimed = await context.serialize(sessionId, async () => {
         const { record } = voiceTarget(context, target)
         if (record.lease.claimStatus === 'live') {
-          return { fence: target.fence }
+          // A chat still starting has no selectable child yet; wait for that start instead of refusing.
+          return { fence: target.fence, start: context.startFlights.get(sessionId) }
         }
         if (
           record.lease.claimStatus !== 'released' ||

@@ -2350,8 +2350,8 @@ Also opens the panel by typing /voice.
  ...orca-profile-auth-status-broadcast.test.ts |  54 ++++
  .../orca-profile-auth-status-broadcast.ts     |   2 +
  ...ured-agent-session-host-mutation-wiring.ts |   2 +
- ...agent-session-idle-provider-wakeup.test.ts |  54 ++++
- .../structured-agent-session-voice.ts         | 111 ++++++++
+ ...agent-session-idle-provider-wakeup.test.ts |  97 +++++++
+ .../structured-agent-session-voice.ts         | 112 ++++++++
  ...uctured-agent-session-acquisition-route.ts |  10 +
  ...tructured-agent-session-adapter-account.ts |  14 +-
  ...structured-agent-session-adapter-router.ts |  48 ++--
@@ -2391,7 +2391,7 @@ Also opens the panel by typing /voice.
  .../relay/client/relay-stream-unsubscribe.ts  |   2 +-
  .../rpc-params-catalog.generated.ts           |   4 +
  .../structured-agent-session-params.ts        |  16 ++
- 53 files changed, 1573 insertions(+), 127 deletions(-)
+ 53 files changed, 1617 insertions(+), 127 deletions(-)
  create mode 100644 src/main/codex/structured/threads/codex-voice.test.ts
  create mode 100644 src/main/codex/structured/threads/codex-voice.ts
  create mode 100644 src/main/ipc/profiles/orca-profile-auth-status-broadcast.test.ts
@@ -3249,10 +3249,10 @@ index a6ad2d60f..c6f86f315 100644
        caller: StructuredAgentSessionCaller,
        params: Parameters<typeof cancelStructuredAgentSessionTurn>[2]
 diff --git a/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts b/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts
-index 02f3ee9a7..82bcfe0ea 100644
+index 02f3ee9a7..41fd950c5 100644
 --- a/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts
 +++ b/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts
-@@ -9,6 +9,60 @@ import {
+@@ -9,6 +9,103 @@ import {
  import { createQueuedMessageTestRig } from './structured-agent-session-queued-message-rig.test-fixture'
  import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'
  
@@ -3310,15 +3310,58 @@ index 02f3ee9a7..82bcfe0ea 100644
 +  }
 +})
 +
++it('waits for a chat that is still starting before it prepares voice', async () => {
++  const rig = await createQueuedMessageTestRig({
++    starting: true,
++    restartable: true,
++    wrapAdapter: (provider) => ({
++      ...provider,
++      runningPermissionMode: () => 'ask',
++      openVoice: () => () => {}
++    })
++  })
++  try {
++    const { host, store } = rig
++    const { sessions, runtimeState } = host.collaboratorsForTests()
++    const fence = () => store.getRecord(SESSION)!.lease.runtimeFence
++    const target = () => ({ sessionId: SESSION, fence: fence(), assertAccess: () => {} })
++    rig.proveOpen()
++    await eventually(() => expect(sessions.get(SESSION)?.child?.phase).toBe('ready'))
++    await store.replaceSessionOptions({
++      sessionId: SESSION,
++      fence: fence(),
++      permissionMode: 'ask',
++      now: NOW
++    })
++    await host.releaseIdleSession(SESSION)
++
++    const woken = host.mutations.voice.prepare(target(), 'person')
++    await eventually(() => {
++      expect(store.getRecord(SESSION)?.lease.claimStatus).toBe('live')
++      expect(runtimeState.startFlights.has(SESSION)).toBe(true)
++      expect(sessions.get(SESSION)?.child?.phase).toBe('starting')
++    })
++    let settled = false
++    const joined = host.mutations.voice.prepare(target(), 'person').finally(() => (settled = true))
++    await new Promise((resolve) => setTimeout(resolve, 20))
++    expect(settled).toBe(false)
++    rig.proveOpen()
++    expect(await joined).toEqual({ fence: fence() })
++    expect(await woken).toEqual({ fence: fence() })
++  } finally {
++    await rig.dispose()
++  }
++})
++
  for (const committed of [false, true]) {
    it(`keeps a finished run's agent when the next turn ${committed ? 'commits' : 'arrives'} during early release`, async () => {
      let injected = false
 diff --git a/src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts b/src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts
 new file mode 100644
-index 000000000..f836c98f2
+index 000000000..2f0f44101
 --- /dev/null
 +++ b/src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,112 @@
 +import { nextAgentSessionFence } from '../../../../shared/agent-session/lifecycle/leases/agent-session-next-fence'
 +import { structuredAgentSessionImmediatePermission } from '../options/structured-agent-session-launch-permission'
 +import { waitForStructuredAgentSessionStart } from '../startup/structured-agent-session-start-readiness'
@@ -3380,7 +3423,8 @@ index 000000000..f836c98f2
 +      const claimed = await context.serialize(sessionId, async () => {
 +        const { record } = voiceTarget(context, target)
 +        if (record.lease.claimStatus === 'live') {
-+          return { fence: target.fence }
++          // A chat still starting has no selectable child yet; wait for that start instead of refusing.
++          return { fence: target.fence, start: context.startFlights.get(sessionId) }
 +        }
 +        if (
 +          record.lease.claimStatus !== 'released' ||
