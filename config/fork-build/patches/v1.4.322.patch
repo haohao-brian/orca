@@ -1,8 +1,8 @@
-From 55f2b36ca9dd046ecf14a5e58ea51edaa49e02b6 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 18:30:03 +0800
-Subject: [PATCH 1/6] feat(cli): let the owner opt in to creating bots and
- adding them to groups from the CLI
+Subject: [PATCH] feat(cli): let the owner opt in to creating bots and adding
+ them to groups from the CLI
 
 With ~/.orca/allow-cli-bot-create present, this computer's CLI may create a bot and
 add local bots to a group. Paired agents and every other group change stay refused.
@@ -766,10 +766,10 @@ index 4cd7ef5f6..13c8798f6 100644
 2.50.1 (Apple Git-155)
 
 
-From a5bdcbceb7600fcd65f05f95db02aff80ba619b3 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH 2/6] feat(bot-group): show date and time on group status lines
+Subject: [PATCH] feat(bot-group): show date and time on group status lines
 
 ---
  src/main/bots/bot-group-completed-replies.ts  |   5 +-
@@ -1317,10 +1317,10 @@ index a9d9fe92a..54be9a7ca 100644
 2.50.1 (Apple Git-155)
 
 
-From 2f2903c478dff080b9d82d01218b82799fbe8515 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH 3/6] fix(orcad): start the server over SSH when nohup cannot
+Subject: [PATCH] fix(orcad): start the server over SSH when nohup cannot
  detach
 
 ---
@@ -1416,11 +1416,11 @@ index d276e8163..7cb4c7ce4 100644
 2.50.1 (Apple Git-155)
 
 
-From a1209f528395ca221cea6d907ee4d18fb4302fa8 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH 4/6] feat(cli): remove group members, set who replies, and
- connect an SSH host
+Subject: [PATCH] feat(cli): remove group members, set who replies, and connect
+ an SSH host
 
 ---
  src/cli/bots/bot-group.test.ts                |  62 +++++++-
@@ -2176,10 +2176,10 @@ index f63c7b234..17c052d26 100644
 2.50.1 (Apple Git-155)
 
 
-From b1aef8c137b0c59881247a1be4380099aa2abaa5 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:41:14 +0800
-Subject: [PATCH 5/6] fix(cli): drop the root help field v1.4.322 does not have
+Subject: [PATCH] fix(cli): drop the root help field v1.4.322 does not have
 
 ---
  src/cli/specs/environment.ts | 1 -
@@ -2201,11 +2201,11 @@ index 77431b7ed..f83ba20a3 100644
 2.50.1 (Apple Git-155)
 
 
-From fb87580e11b47cfac6bce114bf95dda5b9c6ea6f Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 18:16:33 +0800
-Subject: [PATCH 6/6] feat(bots): prefer idle bots, then a new bot, before
- starting a worker
+Subject: [PATCH] feat(bots): prefer idle bots, then a new bot, before starting
+ a worker
 
 ---
  src/main/bots/bot-preamble-budget.test.ts | 13 +++++++++++--
@@ -2319,6 +2319,2867 @@ index ec6585c52..926a0a853 100644
 -  return `[Orca: this conversation's worker is ${who}. Unless \`SOUL.md\` has you do code work yourself, send code follow-ups on its work to it with ${send(worker.dispatchId)} rather than starting a second worker; handle quick questions or small, clear local file edits/renames yourself without messaging it (unless it is actively editing those exact files or you are asked to tell it); a new, unrelated code task may start a new worker.]`
 +  return `[Orca: this conversation's worker is ${who}. Unless \`SOUL.md\` has you do code work yourself or an idle bot can take it, send code follow-ups on its work to it with ${send(worker.dispatchId)} rather than starting a second worker; handle quick questions or small, clear local file edits/renames yourself without messaging it (unless it is actively editing those exact files or you are asked to tell it); a new, unrelated code task goes to an idle bot first, a new worker last.]`
  }
+-- 
+2.50.1 (Apple Git-155)
+
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 15:58:57 +0800
+Subject: [PATCH] feat(native-chat): talk to Codex by voice in bot chats and
+ group rooms
+
+Adds a voice button to the composer when the chat, or the group member the
+composer is addressed to, runs on Codex. The call uses the signed-in Codex
+session (realtime v3), wakes an idle chat first, and hangs up when the
+recipient, chat or tab changes.
+
+Based on stablyai/orca#84569
+
+Also opens the panel by typing /voice.
+---
+ .../codex-structured-session-acquire.ts       |   2 +-
+ .../launch/codex-auth-retirement.ts           |   6 +-
+ .../codex-structured-provider-events.ts       |   6 +
+ .../codex-structured-session-adapter.ts       |  35 +--
+ .../codex-structured-session-close.ts         |  13 +
+ .../codex-structured-session-state.ts         |  11 +-
+ .../structured/threads/codex-voice.test.ts    | 241 ++++++++++++++++++
+ .../codex/structured/threads/codex-voice.ts   | 204 +++++++++++++++
+ .../turns/codex-structured-turn-permission.ts |  22 +-
+ ...orca-profile-auth-status-broadcast.test.ts |  54 ++++
+ .../orca-profile-auth-status-broadcast.ts     |   2 +
+ ...ured-agent-session-host-mutation-wiring.ts |   2 +
+ ...agent-session-idle-provider-wakeup.test.ts |  54 ++++
+ .../structured-agent-session-voice.ts         | 111 ++++++++
+ ...uctured-agent-session-acquisition-route.ts |  10 +
+ ...tructured-agent-session-adapter-account.ts |  14 +-
+ ...structured-agent-session-adapter-router.ts |  48 ++--
+ ...red-agent-session-conversation-lifetime.ts |   2 +-
+ .../rpc/callers/teammate-method-classes.json  |   2 +
+ .../rpc/methods/lazy-rpc-method-groups.ts     |   1 +
+ .../structured-agent-session.ts               |  30 +--
+ .../structured-agent-session-codex-voice.ts   |  89 +++++++
+ ...ctured-agent-session-unsubscribe-method.ts |  26 ++
+ ...ed-agent-session-voice-unsubscribe.test.ts |  51 ++++
+ .../src/components/bots/BotGroupChat.tsx      |   7 +-
+ .../components/bots/BotGroupSessionReader.tsx |   5 +-
+ .../bots/bot-group-compact-audience.test.tsx  |   9 +-
+ .../bots/use-bot-group-composer-room.tsx      |  29 ++-
+ .../bots/use-bot-group-composer-transport.ts  |   2 +
+ .../NativeChatStructuredSession.tsx           |  26 +-
+ .../composer/ComposerSurroundings.fixture.tsx |   7 +-
+ .../composer/NativeChatComposerPane.tsx       |   4 +-
+ .../controls/NativeChatComposerActions.tsx    |   5 +
+ .../editor/NativeChatComposerField.tsx        |   2 +
+ .../use-native-chat-composer-catalog.ts       |   9 +-
+ .../pickers/use-native-chat-resume-command.ts |  41 ++-
+ ...tive-chat-structured-composer-transport.ts |   1 +
+ ...tive-chat-structured-composer-transport.ts |   5 +-
+ .../native-chat-composer-field-props.ts       |   2 +
+ .../tasks/dock/worker-dock-stack-fixture.tsx  |   3 +-
+ .../native-chat/voice/CodexVoice.tsx          | 225 ++++++++++++++++
+ .../native-chat/voice/CodexVoiceButton.tsx    |  34 +++
+ .../native-chat/voice/codex-voice-call.ts     | 112 ++++++++
+ src/renderer/src/i18n/locales/en.json         |  14 +
+ src/renderer/src/i18n/locales/zh-Hant.json    |  14 +
+ src/renderer/src/i18n/locales/zh.json         |  14 +
+ .../commands/native-chat-orca-commands.ts     |  16 +-
+ .../remote-runtime-shared-control-protocol.ts |   4 +
+ ...time-shared-control-relayed-stream.test.ts |  31 ++-
+ .../relay/client/relay-rpc-streams.test.ts    |  19 ++
+ .../relay/client/relay-stream-unsubscribe.ts  |   2 +-
+ .../rpc-params-catalog.generated.ts           |   4 +
+ .../structured-agent-session-params.ts        |  16 ++
+ 53 files changed, 1571 insertions(+), 127 deletions(-)
+ create mode 100644 src/main/codex/structured/threads/codex-voice.test.ts
+ create mode 100644 src/main/codex/structured/threads/codex-voice.ts
+ create mode 100644 src/main/ipc/profiles/orca-profile-auth-status-broadcast.test.ts
+ create mode 100644 src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts
+ create mode 100644 src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-codex-voice.ts
+ create mode 100644 src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-unsubscribe-method.ts
+ create mode 100644 src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-voice-unsubscribe.test.ts
+ create mode 100644 src/renderer/src/components/native-chat/voice/CodexVoice.tsx
+ create mode 100644 src/renderer/src/components/native-chat/voice/CodexVoiceButton.tsx
+ create mode 100644 src/renderer/src/components/native-chat/voice/codex-voice-call.ts
+
+diff --git a/src/main/codex/structured/acquisition/codex-structured-session-acquire.ts b/src/main/codex/structured/acquisition/codex-structured-session-acquire.ts
+index f0229b330..2d1180157 100644
+--- a/src/main/codex/structured/acquisition/codex-structured-session-acquire.ts
++++ b/src/main/codex/structured/acquisition/codex-structured-session-acquire.ts
+@@ -157,7 +157,7 @@ export async function acquireCodexStructuredSession(input: {
+             Buffer.byteLength(JSON.stringify(payload ?? null), 'utf8')
+           ),
+         onSpawned: spawnIdentity.onSpawned,
+-        onClose: (error) => attempt.historyCatchUp?.abort(error),
++        onClose: (error) => sessionClose.onConnectionClose(attempt, sessions.get(sessionId), error),
+         onExit: (error, exit) => {
+           attempt.historyCatchUp?.abort()
+           acquisition.appliedSettings.end()
+diff --git a/src/main/codex/structured/launch/codex-auth-retirement.ts b/src/main/codex/structured/launch/codex-auth-retirement.ts
+index fbd707e1a..5f1da0453 100644
+--- a/src/main/codex/structured/launch/codex-auth-retirement.ts
++++ b/src/main/codex/structured/launch/codex-auth-retirement.ts
+@@ -17,7 +17,7 @@ function homeKey(codexHome: string | null | undefined): string | null {
+   return codexHome ? normalizeRuntimePathForComparison(codexHome) : null
+ }
+ 
+-function isHistoricalReplay(session: Pick<CodexSession, 'connection'>): boolean {
++export function isCodexHistoricalReplay(session: Pick<CodexSession, 'connection'>): boolean {
+   return (
+     historicalReplaySessions.has(session) ||
+     session.connection.relay?.replaying?.() === true ||
+@@ -100,7 +100,7 @@ export function retireCodexAuthForHome(
+ export function noteCodexSessionTurnSucceeded(
+   session: Pick<CodexSession, 'ended' | 'connection' | 'codexHome' | 'auth'>
+ ): void {
+-  if (isHistoricalReplay(session) || isCodexSessionAuthRetired(session)) {
++  if (isCodexHistoricalReplay(session) || isCodexSessionAuthRetired(session)) {
+     return
+   }
+   if (session.auth) {
+@@ -119,7 +119,7 @@ export function noteCodexSessionAuthFailure(
+   session.connection.markAuthRetired?.()
+   const auth = session.auth ?? (session.auth = { epoch: 0 })
+   auth.retired = true
+-  if (alreadyRetired || auth.unverified === true || isHistoricalReplay(session)) {
++  if (alreadyRetired || auth.unverified === true || isCodexHistoricalReplay(session)) {
+     return
+   }
+   const key = homeKey(session.codexHome)
+diff --git a/src/main/codex/structured/session-lifecycle/codex-structured-provider-events.ts b/src/main/codex/structured/session-lifecycle/codex-structured-provider-events.ts
+index a14ceae1e..06dc2d7ab 100644
+--- a/src/main/codex/structured/session-lifecycle/codex-structured-provider-events.ts
++++ b/src/main/codex/structured/session-lifecycle/codex-structured-provider-events.ts
+@@ -4,6 +4,7 @@ import type { CodexJournalTranslationAdmission } from '../journal/codex-structur
+ import * as codexRewind from '../threads/codex-structured-rewind'
+ import type { CodexSession, CodexStructuredSessionEvent } from './codex-structured-session-state'
+ import { readCodexThreadId } from '../../app-server/codex-structured-thread-facts'
++import { routeCodexVoice } from '../threads/codex-voice'
+ 
+ type EmitCodexEvent = (
+   session: CodexSession,
+@@ -20,6 +21,11 @@ export function translateCodexNotification(input: {
+   emit: EmitCodexEvent
+ }): CodexJournalTranslationAdmission {
+   const { sessionId, session, method, params, observedAt, dispatchSequenceAtReceipt } = input
++  // Signaling and realtime transcripts are private to this call, not journal turns.
++  if (method.startsWith('thread/realtime/')) {
++    routeCodexVoice(session, method, params)
++    return { accepted: true }
++  }
+   codexRewind.observeCodexRewindActivity(session, method, params)
+   session.turnOpenWaits.observe(session.threadId, method, params)
+   return deliverCodexNotification(
+diff --git a/src/main/codex/structured/session-lifecycle/codex-structured-session-adapter.ts b/src/main/codex/structured/session-lifecycle/codex-structured-session-adapter.ts
+index 9e230aa7a..9cac3968c 100644
+--- a/src/main/codex/structured/session-lifecycle/codex-structured-session-adapter.ts
++++ b/src/main/codex/structured/session-lifecycle/codex-structured-session-adapter.ts
+@@ -1,3 +1,4 @@
++import { openCodexVoice } from '../threads/codex-voice'
+ import * as codexGoneRun from '../threads/codex-gone-run-catch-up'
+ import { createCodexMcpApps } from '../mcp-apps/codex-mcp-apps'
+ import { copyCodexConversation } from '../../codex-conversation-copy'
+@@ -15,14 +16,7 @@ import { CodexStructuredSessionTeardown } from './codex-structured-session-teard
+ import * as opt from '../catalog/codex-structured-session-options'
+ import { CODEX_SKILLS_CHANGED_METHOD } from '../catalog/codex-skill-list'
+ import * as messageOptions from '../turns/codex-structured-message-options'
+-import {
+-  CodexAcquisitionRegistry,
+-  requireLiveCodexSession,
+-  type CodexAcquisitionAttempt,
+-  type CodexSession,
+-  type CodexStructuredSessionAdapterDeps,
+-  type CodexStructuredSessionEvent
+-} from './codex-structured-session-state'
++import * as state from './codex-structured-session-state'
+ import * as ev from './codex-structured-provider-events'
+ import { createCodexStructuredNotificationRetry } from './codex-structured-notification-retry'
+ import { acquireCodexStructuredSession } from '../acquisition/codex-structured-session-acquire'
+@@ -45,13 +39,13 @@ import * as cliFreshness from '../launch/codex-launched-cli-freshness'
+ import { isCodexSessionAuthRetired } from '../launch/codex-auth-retirement'
+ 
+ export class CodexStructuredSessionAdapter implements SessionAdapter {
+-  private readonly sessions = new Map<string, CodexSession>()
+-  private readonly acquisitions = new CodexAcquisitionRegistry()
++  private readonly sessions = new Map<string, state.CodexSession>()
++  private readonly acquisitions = new state.CodexAcquisitionRegistry()
+   private readonly notificationRetries: ReturnType<typeof createCodexStructuredNotificationRetry>
+   private readonly teardown: CodexStructuredSessionTeardown
+   private readonly predictions = new CodexComposerPredictions(this.sessions, () => this.deps)
+ 
+-  constructor(private readonly deps: CodexStructuredSessionAdapterDeps) {
++  constructor(private readonly deps: state.CodexStructuredSessionAdapterDeps) {
+     this.atRestCommands = deps.atRestCommands
+     this.notificationRetries = createCodexStructuredNotificationRetry({
+       sessionFor: (sessionId) => this.sessions.get(sessionId),
+@@ -86,6 +80,13 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
+   )
+   approveAutoReviewDenial = approveCodexAutoReviewDenial(this.sessions)
+   readonly mcpApps = createCodexMcpApps(this.sessions)
++  openVoice: NonNullable<SessionAdapter['openVoice']> = (id, fence, sdp, emit) =>
++    openCodexVoice(this.session(id), fence, sdp, emit)
++
++  hasActiveVoice = (id: string) => this.sessions.get(id)?.voice?.active === true
++
++  confirmIdle: NonNullable<SessionAdapter['confirmIdle']> = (id) =>
++    this.hasActiveVoice(id) ? Promise.resolve('busy') : undefined
+ 
+   supportsLocation = supportsCodexStructuredLocation
+   catchUpGoneRun = codexGoneRun.catchUpCodexGoneRun
+@@ -97,7 +98,7 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
+     this.sessions.get(id)?.skillReport?.pending(includeRecovery)
+   refreshCommands = async (id: string) => this.sessions.get(id)?.skillReport?.refreshMenu()
+ 
+-  readonly atRestCommands: CodexStructuredSessionAdapterDeps['atRestCommands']
++  readonly atRestCommands: state.CodexStructuredSessionAdapterDeps['atRestCommands']
+ 
+   renameProviderSession: NonNullable<SessionAdapter['renameProviderSession']> = (input) =>
+     renameCodexProviderSession({
+@@ -109,6 +110,8 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
+   permissionModeRequiresAcquisition = permission.codexNativeResumeRequirement(this.sessions)
+   runningPermissionMode = permission.codexRunningPermissionMode(this.sessions)
+ 
++  applyPermissionMode = permission.stopVoiceOnPermissionChange(this.sessions)
++
+   settlePermissionTransition = permission.createCodexPermissionTransition(this.sessions, this)
+ 
+   acquire: SessionAdapter['acquire'] = (input) =>
+@@ -138,7 +141,7 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
+ 
+   /** Buffers pre-publication events and drops events from superseded children. */
+   private deliver(
+-    acquisition: CodexAcquisitionAttempt['window'],
++    acquisition: state.CodexAcquisitionAttempt['window'],
+     sessionId: string,
+     event: () => unknown,
+     retainedBytes?: number
+@@ -158,8 +161,8 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
+ 
+   /** Journal first so observers never see an event ahead of its durable row. */
+   private emit(
+-    session: CodexSession,
+-    event: CodexStructuredSessionEvent
++    session: state.CodexSession,
++    event: state.CodexStructuredSessionEvent
+   ): CodexJournalTranslationAdmission {
+     if (event.type === 'notification') {
+       turnEnd.noteCodexTurnOpened(session, event.method, event.params)
+@@ -345,5 +348,5 @@ export class CodexStructuredSessionAdapter implements SessionAdapter {
+   hasOwnedAcquisition = (sessionId: string): boolean =>
+     this.acquisitions.get(sessionId) !== undefined || this.sessions.has(sessionId)
+ 
+-  private session = (id: string): CodexSession => requireLiveCodexSession(this.sessions, id)
++  private session = (id: string) => state.requireLiveCodexSession(this.sessions, id)
+ }
+diff --git a/src/main/codex/structured/session-lifecycle/codex-structured-session-close.ts b/src/main/codex/structured/session-lifecycle/codex-structured-session-close.ts
+index 595e6103f..1118245ef 100644
+--- a/src/main/codex/structured/session-lifecycle/codex-structured-session-close.ts
++++ b/src/main/codex/structured/session-lifecycle/codex-structured-session-close.ts
+@@ -10,6 +10,7 @@ import { stopCodexDedicatedSubtree } from '../../app-server/shared-servers/codex
+ import { closeProcessRegistry } from '@orca/process-host/close-process-registry'
+ import {
+   cancelCodexAcquisitionAttempt,
++  type CodexAcquisitionAttempt,
+   type CodexAcquisitionRegistry,
+   type CodexSession,
+   type CodexStructuredSessionEvent
+@@ -18,6 +19,17 @@ import type { StructuredAgentSessionEndedEvent } from '../../../native-chat/agen
+ import type { StructuredAgentSessionLogger } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
+ import { providerOutcomeLost } from '../../../provider-process/provider-process-exit-status'
+ 
++export function onConnectionClose(
++  attempt: CodexAcquisitionAttempt,
++  session: CodexSession | undefined,
++  error: Error
++): void {
++  attempt.historyCatchUp?.abort(error)
++  if (session && session.connection === attempt.window.connection) {
++    session.voice?.close()
++  }
++}
++
+ export function handleCodexSessionExit(input: {
+   sessions: Map<string, CodexSession>
+   sessionId: string
+@@ -83,6 +95,7 @@ export function handleCodexSessionExit(input: {
+     })
+   }
+   session.ended = true
++  session.voice?.close()
+   settleCodexRequestEndWaiters(session)
+   // Journal recovery settles sends that can no longer receive a provider echo.
+   session.dispatchEchoes.clear()
+diff --git a/src/main/codex/structured/session-lifecycle/codex-structured-session-state.ts b/src/main/codex/structured/session-lifecycle/codex-structured-session-state.ts
+index 46c4bc90f..4233b9dea 100644
+--- a/src/main/codex/structured/session-lifecycle/codex-structured-session-state.ts
++++ b/src/main/codex/structured/session-lifecycle/codex-structured-session-state.ts
+@@ -19,10 +19,8 @@ import type {
+ } from '../launch/codex-launched-cli-freshness'
+ import { createCodexAcquisitionAttempt } from '../acquisition/codex-structured-acquisition-lifecycle'
+ import { AgentSessionStartEndings } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-start-failure'
+-import {
+-  createCodexTurnOpenWaits,
+-  type CodexTurnOpenWaits
+-} from '../turns/codex-structured-turn-open-wait'
++import * as turns from '../turns/codex-structured-turn-open-wait'
++import type { CodexVoiceState } from '../threads/codex-voice'
+ import type { CodexDispatchEchoes } from '../turns/codex-structured-dispatch-echo'
+ import type { AgentChildWorkEvidence } from '../../../../shared/agent-status/child-work/agent-status-child-work-evidence'
+ import type { CodexBackgroundTaskTracker } from '../background-work/codex-background-task-tracker'
+@@ -169,6 +167,7 @@ export type CodexSession = Pick<CodexBotLaunchOptions, 'readOnly' | 'ephemeral'>
+   backgroundCompactionApplied?: boolean
+   connection: CodexAppServerConnection
+   ended: boolean
++  voice?: CodexVoiceState
+   /** First observed child exit survives rejected settlement admission. */
+   exitObservedAt?: number
+   /** Preserve the initiating close's cause and reason through later exit reports. */
+@@ -192,7 +191,7 @@ export type CodexSession = Pick<CodexBotLaunchOptions, 'readOnly' | 'ephemeral'>
+   activeTurnIds?: Set<string>
+   /** Interrupt-acknowledged turns cannot accept steers while awaiting turn/completed. */
+   abortedTurnIds?: Set<string>
+-  turnOpenWaits: CodexTurnOpenWaits
++  turnOpenWaits: turns.CodexTurnOpenWaits
+   dispatchPending?: boolean
+   prompts: CodexAcquisitionWindow['prompts']
+   options: Map<string, string>
+@@ -236,7 +235,7 @@ export function codexSessionLifecycle(
+     ended: false,
+     fence,
+     acquisitionGeneration,
+-    turnOpenWaits: createCodexTurnOpenWaits(),
++    turnOpenWaits: turns.createCodexTurnOpenWaits(),
+     ...(auth ? { auth } : {})
+   }
+ }
+diff --git a/src/main/codex/structured/threads/codex-voice.test.ts b/src/main/codex/structured/threads/codex-voice.test.ts
+new file mode 100644
+index 000000000..743638c9b
+--- /dev/null
++++ b/src/main/codex/structured/threads/codex-voice.test.ts
+@@ -0,0 +1,241 @@
++import { expect, it } from 'vitest'
++import {
++  CodexAppServerRequestError,
++  CodexAppServerTimeoutError
++} from '../../app-server/codex-app-server-request-error'
++import { CodexSharedServerLease } from '../../app-server/shared-servers/codex-shared-server-lease'
++import {
++  chat,
++  fakeCodex,
++  launch,
++  startThread
++} from '../../app-server/shared-servers/codex-shared-server-pool-fixture'
++import { runWithCodexHistoricalReplay } from '../launch/codex-auth-retirement'
++import { openCodexVoice, routeCodexVoice } from './codex-voice'
++
++it('refuses to open audio against a stale lease or read-only run', async () => {
++  const connection = await fakeCodex().connect({})
++  const session = { threadId: 'current', fence: 3, connection, ended: false }
++  expect(() => openCodexVoice(session, 2, 'offer', () => {})).toThrow('Codex voice is unavailable')
++  expect(() =>
++    openCodexVoice({ ...session, readOnly: 'look-around' }, 3, 'offer', () => {})
++  ).toThrow('Codex voice is unavailable')
++})
++
++it('keeps replayed and foreign answers out of a live call and fences a late hang-up', async () => {
++  const connection = await fakeCodex().connect({})
++  const session = { threadId: 'current', fence: 3, connection, ended: false }
++  const received: (string | null)[] = []
++  const open = () => openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
++  const answer = (sdp: string, threadId = 'current') =>
++    routeCodexVoice(session, 'thread/realtime/sdp', { threadId, sdp })
++
++  const hangUp = open()
++  answer('another chat', 'sibling')
++  runWithCodexHistoricalReplay(session, true, () => answer('replay'))
++  answer('first')
++  routeCodexVoice(session, 'thread/realtime/closed', { threadId: 'current' })
++  const finish = open()
++  hangUp()
++  answer('second')
++  answer('duplicate')
++  expect(received).toEqual(['first', null, 'second'])
++  finish()
++})
++
++it.each(['hangup', 'error'])('waits for closed after a pending start and %s', async (reason) => {
++  const start = Promise.withResolvers<unknown>()
++  const stopping = Promise.withResolvers<void>()
++  const connection = await fakeCodex().connect({})
++  connection.request = async (method) => {
++    if (method === 'thread/realtime/start') {
++      return start.promise
++    }
++    if (method === 'thread/realtime/stop') {
++      stopping.resolve()
++    }
++    return {}
++  }
++  const session = { threadId: 'current', fence: 2, connection, ended: false }
++  const received: (string | null)[] = []
++  const open = () => openCodexVoice(session, 2, 'offer', (answer) => received.push(answer))
++  const send = (method: string, sdp?: string) =>
++    routeCodexVoice(session, `thread/realtime/${method}`, { threadId: 'current', sdp })
++  const stop = open()
++  if (reason === 'error') {
++    send('error')
++  } else {
++    stop()
++  }
++  expect(open).toThrow('Codex voice is unavailable')
++  start.resolve({})
++  await stopping.promise
++  send('sdp', 'late')
++  expect(open).toThrow('Codex voice is unavailable')
++  send('closed')
++  await new Promise<void>((resolve) => setImmediate(resolve))
++  const finish = open()
++  send('sdp', 'next')
++  expect(received).toEqual([null, 'next'])
++  finish()
++})
++
++it.each(['refused', 'accepted'])(
++  'retries a %s stop without admitting a successor until teardown is confirmed',
++  async (outcome) => {
++    const connection = await fakeCodex().connect({})
++    const stopping = Promise.withResolvers<void>()
++    const retry = Promise.withResolvers<never>()
++    let retryStarted = false
++    let firstStop = true
++    connection.request = async (method) => {
++      if (method === 'thread/realtime/stop') {
++        if (firstStop) {
++          firstStop = false
++          return stopping.promise
++        }
++        retryStarted = true
++        return retry.promise
++      }
++      return {}
++    }
++    const session = { threadId: 'current', fence: 3, connection, ended: false }
++    const received: (string | null)[] = []
++    const open = () => openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
++    const hangUp = open()
++    hangUp()
++    await Promise.resolve()
++    if (outcome === 'refused') {
++      stopping.reject(
++        new CodexAppServerRequestError('thread/realtime/stop', -32600, 'stop refused')
++      )
++    } else {
++      stopping.resolve()
++    }
++    await new Promise<void>((resolve) => setImmediate(resolve))
++    expect(() => openCodexVoice(session, 2, 'offer', () => {})).toThrow(
++      'Codex voice is unavailable'
++    )
++    expect(retryStarted).toBe(false)
++    expect(open).toThrow('Codex voice is unavailable')
++    await Promise.resolve()
++    expect(retryStarted).toBe(true)
++    expect(open).toThrow('Codex voice is unavailable')
++    routeCodexVoice(session, 'thread/realtime/closed', { threadId: 'current' })
++    expect(open).toThrow('Codex voice is unavailable')
++    retry.reject(new CodexAppServerRequestError('thread/realtime/stop', -32600, 'already closed'))
++    await new Promise<void>((resolve) => setImmediate(resolve))
++    const finish = open()
++    hangUp()
++    routeCodexVoice(session, 'thread/realtime/sdp', { threadId: 'current', sdp: 'next' })
++    expect(received).toEqual([null, 'next'])
++    finish()
++  }
++)
++
++it('does not admit a successor after a closure with an unknown stop outcome', async () => {
++  const connection = await fakeCodex().connect({})
++  const stopping = Promise.withResolvers<never>()
++  const stopStarted = Promise.withResolvers<void>()
++  connection.request = async (method) => {
++    if (method === 'thread/realtime/stop') {
++      stopStarted.resolve()
++      return stopping.promise
++    }
++    return {}
++  }
++  const session = { threadId: 'current', fence: 3, connection, ended: false }
++  const received: (string | null)[] = []
++  const open = () => openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
++  open()()
++  await stopStarted.promise
++  routeCodexVoice(session, 'thread/realtime/closed', { threadId: 'current' })
++  stopping.reject(new CodexAppServerTimeoutError('stop timed out'))
++  await new Promise<void>((resolve) => setImmediate(resolve))
++  expect(open).toThrow('Codex voice is unavailable')
++  routeCodexVoice(session, 'thread/realtime/closed', { threadId: 'current' })
++  expect(open).toThrow('Codex voice is unavailable')
++  expect(received).toEqual([null])
++})
++
++it.each(['confirmed', 'timeout', 'pending'])(
++  'fences a %s voice stop across shared lease handoff without blocking other threads',
++  async (outcome) => {
++    const { pool, servers } = fakeCodex()
++    let previous: Parameters<typeof openCodexVoice>[0] | undefined
++    const connection = await pool.open(
++      launch(),
++      {
++        onNotification: (method, params) => {
++          if (previous) {
++            routeCodexVoice(previous, method, params)
++          }
++        },
++        onClose: () => previous?.voice?.close()
++      },
++      { sessionId: 'original', skillRoots: [] }
++    )
++    if (!(connection instanceof CodexSharedServerLease)) {
++      throw new Error('Expected a shared Codex lease')
++    }
++    const sibling = await pool.open(launch(), chat().handlers, {
++      sessionId: 'sibling',
++      skillRoots: []
++    })
++    const threadId = await startThread(connection)
++    const siblingThread = await startThread(sibling)
++    previous = { threadId, fence: 1, connection, ended: false }
++
++    const physical = connection.host.connection
++    const request = physical.request.bind(physical)
++    const stopping = Promise.withResolvers<unknown>()
++    const stopStarted = Promise.withResolvers<void>()
++    physical.request = async (method, params, options) => {
++      if (method === 'thread/realtime/stop' && params?.threadId === threadId) {
++        stopStarted.resolve()
++        return stopping.promise
++      }
++      return request(method, params, options)
++    }
++    openCodexVoice(previous, 1, 'old', () => {})()
++    await stopStarted.promise
++    if (outcome === 'confirmed') {
++      servers[0]!.handlers.onNotification?.('thread/realtime/closed', { threadId })
++      stopping.resolve({})
++    } else if (outcome === 'timeout') {
++      stopping.reject(new CodexAppServerTimeoutError('stop timed out'))
++    }
++    await new Promise<void>((resolve) => setImmediate(resolve))
++    expect(await connection.close()).toBe(true)
++    const replacement = await pool.open(launch(), chat().handlers, {
++      sessionId: 'replacement',
++      skillRoots: []
++    })
++    await replacement.request('thread/resume', { threadId })
++    expect(servers).toHaveLength(1)
++    const session = { threadId, fence: 2, connection: replacement, ended: false }
++    const open = () => openCodexVoice(session, 2, 'new', () => {})
++    if (outcome === 'confirmed') {
++      open()
++      routeCodexVoice(session, 'thread/realtime/closed', { threadId })
++    } else {
++      expect(open).toThrow('Codex voice is unavailable')
++      if (outcome === 'pending') {
++        stopping.resolve({})
++        await new Promise<void>((resolve) => setImmediate(resolve))
++        expect(open).toThrow('Codex voice is unavailable')
++      }
++    }
++    await expect(replacement.request('thread/read', { threadId })).resolves.toEqual({
++      thread: { id: 'thread-1', source: null }
++    })
++    const other = { threadId: siblingThread, fence: 1, connection: sibling, ended: false }
++    const received: (string | null)[] = []
++    openCodexVoice(other, 1, 'sibling', (answer) => received.push(answer))
++    routeCodexVoice(other, 'thread/realtime/sdp', { threadId: siblingThread, sdp: 'answer' })
++    routeCodexVoice(other, 'thread/realtime/closed', { threadId: siblingThread })
++    expect(received).toEqual(['answer', null])
++    expect(await replacement.close()).toBe(true)
++    expect(await sibling.close()).toBe(true)
++  }
++)
+diff --git a/src/main/codex/structured/threads/codex-voice.ts b/src/main/codex/structured/threads/codex-voice.ts
+new file mode 100644
+index 000000000..2fae206af
+--- /dev/null
++++ b/src/main/codex/structured/threads/codex-voice.ts
+@@ -0,0 +1,204 @@
++import {
++  isCodexAppServerRequestError,
++  isCodexAppServerUnsupportedError
++} from '../../app-server/codex-app-server-request-error'
++import type { CodexAppServerConnection } from '../../app-server/codex-app-server-connection-types'
++import { CodexSharedServerLease } from '../../app-server/shared-servers/codex-shared-server-lease'
++import { readRecord } from '../../app-server/codex-item-field-readers'
++import { isCodexHistoricalReplay, isCodexSessionAuthRetired } from '../launch/codex-auth-retirement'
++import type { CodexSession } from '../session-lifecycle/codex-structured-session-state'
++
++export type CodexVoiceState = {
++  readonly active: boolean
++  answer: (sdp: string) => void
++  close: (confirmed?: boolean) => void
++  stop: () => void
++  retryStop: () => void
++}
++
++type VoiceSession = Pick<
++  CodexSession,
++  | 'threadId'
++  | 'voice'
++  | 'connection'
++  | 'fence'
++  | 'ended'
++  | 'readOnly'
++  | 'orcaClose'
++  | 'auth'
++  | 'codexHome'
++>
++
++// A shared lease can end while its physical provider still owns an unresolved voice call.
++const voiceOwners = new WeakMap<CodexAppServerConnection, Map<string, symbol>>()
++
++export function routeCodexVoice(session: VoiceSession, method: string, params: unknown): void {
++  const frame = readRecord(params)
++  if (!session.voice || frame.threadId !== session.threadId || isCodexHistoricalReplay(session)) {
++    return
++  }
++  if (method === 'thread/realtime/sdp' && typeof frame.sdp === 'string') {
++    session.voice.answer(frame.sdp)
++  } else if (method === 'thread/realtime/error') {
++    session.voice.stop()
++  } else if (method === 'thread/realtime/closed') {
++    session.voice.close(true)
++  }
++}
++
++export function openCodexVoice(
++  session: VoiceSession,
++  fence: number,
++  sdp: string,
++  emit: (answer: string | null) => void
++): () => void {
++  const { connection, threadId } = session
++  if (
++    session.fence !== fence ||
++    session.readOnly ||
++    session.ended ||
++    session.orcaClose ||
++    connection.closed ||
++    isCodexSessionAuthRetired(session)
++  ) {
++    throw new Error('Codex voice is unavailable for this chat.')
++  }
++  if (session.voice) {
++    session.voice.retryStop()
++    throw new Error(
++      'Codex voice is unavailable for this chat. Retry after the previous call closes, or restart the Codex provider connection.'
++    )
++  }
++  const physical =
++    connection instanceof CodexSharedServerLease ? connection.host.connection : connection
++  const owners = voiceOwners.get(physical) ?? new Map<string, symbol>()
++  voiceOwners.set(physical, owners)
++  if (owners.has(threadId)) {
++    throw new Error(
++      'Codex voice is unavailable for this chat. Restart the Codex provider connection when work is idle.'
++    )
++  }
++  const owner = Symbol()
++  owners.set(threadId, owner)
++  const releaseOwner = (): void => {
++    if (owners.get(threadId) === owner) {
++      owners.delete(threadId)
++    }
++  }
++  let stopped = false
++  let answered = false
++  let stopPending = false
++  let stopInFlight = false
++  let closedDuringStop = false
++  let stopOutcomeUnknown = false
++  const voice = {
++    get active() {
++      return !stopped
++    },
++    answer(answer: string) {
++      if (!stopped && !answered) {
++        answered = true
++        emit(answer)
++      }
++    },
++    close(confirmed = false) {
++      if (confirmed) {
++        closedDuringStop = true
++        if (!stopInFlight && !stopOutcomeUnknown) {
++          releaseOwner()
++        }
++      }
++      if (session.voice === voice) {
++        if (
++          confirmed &&
++          (stopInFlight || stopOutcomeUnknown) &&
++          !connection.closed &&
++          !session.ended
++        ) {
++          return
++        }
++        delete session.voice
++        if (!stopped) {
++          emit(null)
++        }
++      }
++    },
++    // Stop addresses the whole thread. An old subscription must never stop its successor.
++    stop() {
++      if (session.voice !== voice || stopped) {
++        return
++      }
++      stopped = true
++      requestStop()
++      emit(null)
++    },
++    retryStop() {
++      if (stopped) {
++        requestStop()
++      }
++    }
++  }
++  function requestStop(): void {
++    if (stopPending || stopOutcomeUnknown || session.voice !== voice) {
++      return
++    }
++    stopPending = true
++    const finish = (): void => {
++      stopPending = false
++      stopInFlight = false
++    }
++    // Retry only after a definite response; a timed-out thread-wide request may still run.
++    void start
++      .then(async () => {
++        if (session.voice !== voice || connection.closed) {
++          return
++        }
++        if (
++          session.fence !== fence ||
++          session.connection !== connection ||
++          session.threadId !== threadId
++        ) {
++          throw new Error('Codex voice ownership changed.')
++        }
++        stopInFlight = true
++        await connection.request('thread/realtime/stop', { threadId }, { timeoutMs: 5000 })
++      })
++      .then(
++        () => {
++          finish()
++          if (closedDuringStop) {
++            voice.close(true)
++          }
++        },
++        (error: unknown) => {
++          if (
++            stopInFlight &&
++            !isCodexAppServerRequestError(error) &&
++            !isCodexAppServerUnsupportedError(error)
++          ) {
++            stopOutcomeUnknown = true
++          }
++          finish()
++          if (closedDuringStop && !stopOutcomeUnknown) {
++            voice.close(true)
++          }
++        }
++      )
++  }
++  const start = connection
++    .request(
++      'thread/realtime/start',
++      { threadId, version: 'v3', outputModality: 'audio', transport: { type: 'webrtc', sdp } },
++      { timeoutMs: 15000 }
++    )
++    .catch((error: unknown) => {
++      // Only a provider refusal proves the start never owned the call.
++      if (isCodexAppServerRequestError(error) || isCodexAppServerUnsupportedError(error)) {
++        voice.close(true)
++      } else {
++        voice.stop()
++      }
++    })
++  session.voice = voice
++  return voice.stop
++}
+diff --git a/src/main/codex/structured/turns/codex-structured-turn-permission.ts b/src/main/codex/structured/turns/codex-structured-turn-permission.ts
+index d4284ddcd..aae633cd2 100644
+--- a/src/main/codex/structured/turns/codex-structured-turn-permission.ts
++++ b/src/main/codex/structured/turns/codex-structured-turn-permission.ts
+@@ -136,6 +136,19 @@ export function codexRunningPermissionMode(
+   }
+ }
+ 
++// Codex applies a changed mode at the next turn. A call must not retain the previous one.
++export function stopVoiceOnPermissionChange(
++  sessions: ReadonlyMap<string, CodexSession>
++): NonNullable<StructuredAgentSessionAdapter['applyPermissionMode']> {
++  const running = codexRunningPermissionMode(sessions)
++  return async ({ sessionId, fence, mode }) => {
++    const session = sessions.get(sessionId)
++    if (session?.fence === fence && running(sessionId) !== mode) {
++      session.voice?.stop()
++    }
++  }
++}
++
+ export function codexNativeResumeRequirement(
+   sessions: ReadonlyMap<string, CodexSession>
+ ): NonNullable<StructuredAgentSessionAdapter['permissionModeRequiresAcquisition']> {
+@@ -158,10 +171,11 @@ export function createCodexPermissionTransition(
+     if (!session || session.ended || session.fence !== input.fence) {
+       return false
+     }
+-    if (
+-      (session.permissions?.appliedMode ?? session.permissions?.acquiredMode) === input.mode ||
+-      codexStopTarget(session) === null
+-    ) {
++    if ((session.permissions?.appliedMode ?? session.permissions?.acquiredMode) === input.mode) {
++      return true
++    }
++    session.voice?.stop()
++    if (codexStopTarget(session) === null) {
+       return true
+     }
+     const stoppedAt = Date.now()
+diff --git a/src/main/ipc/profiles/orca-profile-auth-status-broadcast.test.ts b/src/main/ipc/profiles/orca-profile-auth-status-broadcast.test.ts
+new file mode 100644
+index 000000000..90b39d730
+--- /dev/null
++++ b/src/main/ipc/profiles/orca-profile-auth-status-broadcast.test.ts
+@@ -0,0 +1,54 @@
++import { expect, it, vi } from 'vitest'
++import { createDefaultLocalOrcaProfile } from '../../../shared/orca-profiles/orca-profiles'
++import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/orca-profiles/orca-cloud-team-policy'
++import {
++  initializeActiveTeamProfile,
++  observeActiveTeamSession,
++  onTeamFeatureBlockChanged,
++  isTeamFeatureBlocked
++} from '../../orca-profiles/cloud-auth/active-team-capabilities'
++import {
++  resetManagedPolicyStateForTests,
++  setManagedPolicyStateForTests
++} from '../../orca-profiles/managed-policy/managed-policy-state'
++import { broadcastTeamPolicyChanges } from './orca-profile-auth-status-broadcast'
++
++vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => [] } }))
++
++it('notifies the runtime cloud voice listener when managed offline grace expires', async () => {
++  vi.useFakeTimers({ now: 10_000 })
++  setManagedPolicyStateForTests({
++    status: 'active',
++    policy: { requireSignIn: true, offlineGraceHours: 1, source: 'dev-override' }
++  })
++  const cloud = { userId: 'u', cloudProfileId: 'c', email: 'u@example.test', linkedAt: 1 }
++  const profile = { ...createDefaultLocalOrcaProfile(1), cloud }
++  initializeActiveTeamProfile('/scope', profile)
++  observeActiveTeamSession('/scope', profile.id, {
++    identity: cloud,
++    accessToken: 'a',
++    refreshToken: 'r',
++    expiresAt: 20_000,
++    capabilities: {
++      flags: { [ORCA_CLOUD_TEAM_POLICY_FLAGS.cloudVoice]: true },
++      refreshedAt: 10_000
++    }
++  })
++  const blocked: boolean[] = []
++  const unsubscribe = onTeamFeatureBlockChanged(ORCA_CLOUD_TEAM_POLICY_FLAGS.cloudVoice, (value) =>
++    blocked.push(value)
++  )
++  try {
++    expect(isTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.cloudVoice)).toBe(false)
++    broadcastTeamPolicyChanges()
++    await vi.advanceTimersByTimeAsync(60 * 60 * 1000 + 1_500)
++    expect(isTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.cloudVoice)).toBe(true)
++    expect(blocked).toEqual([true])
++  } finally {
++    unsubscribe()
++    resetManagedPolicyStateForTests()
++    initializeActiveTeamProfile('/scope', createDefaultLocalOrcaProfile(1))
++    vi.clearAllTimers()
++    vi.useRealTimers()
++  }
++})
+diff --git a/src/main/ipc/profiles/orca-profile-auth-status-broadcast.ts b/src/main/ipc/profiles/orca-profile-auth-status-broadcast.ts
+index e81816c8d..65f7d3c3c 100644
+--- a/src/main/ipc/profiles/orca-profile-auth-status-broadcast.ts
++++ b/src/main/ipc/profiles/orca-profile-auth-status-broadcast.ts
+@@ -5,6 +5,7 @@ import {
+   type OrcaCloudSignInProgress
+ } from '../../../shared/orca-profiles/orca-profiles'
+ import {
++  checkTeamPolicyExpiry,
+   getActiveAgentCliPolicy,
+   getActiveManagedAuthGate,
+   getActiveManagedOfflineGraceExpiryAt,
+@@ -58,6 +59,7 @@ export function broadcastTeamPolicyChanges(): void {
+     const delayMs = Math.min(Math.max(expiryAt - Date.now() + 1_000, 1_000), MAX_TIMEOUT_MS)
+     graceTimer = setTimeout(() => {
+       graceTimer = undefined
++      checkTeamPolicyExpiry()
+       const next = snapshot()
+       if (next !== previous) {
+         previous = next
+diff --git a/src/main/native-chat/agent-session-wire/host/structured-agent-session-host-mutation-wiring.ts b/src/main/native-chat/agent-session-wire/host/structured-agent-session-host-mutation-wiring.ts
+index a6ad2d60f..c6f86f315 100644
+--- a/src/main/native-chat/agent-session-wire/host/structured-agent-session-host-mutation-wiring.ts
++++ b/src/main/native-chat/agent-session-wire/host/structured-agent-session-host-mutation-wiring.ts
+@@ -1,4 +1,5 @@
+ import { rebindKeptStructuredAgentSessionAgent } from '../startup/structured-agent-session-kept-agent'
++import { structuredAgentSessionVoice } from '../operations/structured-agent-session-voice'
+ import {
+   cancelStructuredAgentSessionTurn,
+   respondToStructuredAgentSessionPrompt,
+@@ -131,6 +132,7 @@ export function structuredAgentSessionMutationDelegates(
+   attachContext: () => StructuredAgentSessionAttachContext
+ ) {
+   return {
++    voice: structuredAgentSessionVoice(context),
+     cancel: (
+       caller: StructuredAgentSessionCaller,
+       params: Parameters<typeof cancelStructuredAgentSessionTurn>[2]
+diff --git a/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts b/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts
+index 02f3ee9a7..82bcfe0ea 100644
+--- a/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts
++++ b/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts
+@@ -9,6 +9,60 @@ import {
+ import { createQueuedMessageTestRig } from './structured-agent-session-queued-message-rig.test-fixture'
+ import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'
+ 
++it('wakes the same conversation for voice and rejects a stale call without inventing a turn', async () => {
++  let talking = false
++  let permission: 'ask' | 'full-access' = 'ask'
++  const rig = await createQueuedMessageTestRig({
++    restartable: true,
++    wrapAdapter: (provider) => ({
++      ...provider,
++      runningPermissionMode: () => permission,
++      hasActiveVoice: () => talking,
++      openVoice: () => {
++        talking = true
++        return () => {
++          talking = false
++        }
++      }
++    })
++  })
++  try {
++    const { host, store } = rig
++    const voice = host.mutations.voice
++    await eventually(() =>
++      expect(host.collaboratorsForTests().sessions.get(SESSION)?.child?.phase).toBe('ready')
++    )
++    const fence = () => store.getRecord(SESSION)!.lease.runtimeFence
++    await store.replaceSessionOptions({
++      sessionId: SESSION,
++      fence: fence(),
++      permissionMode: 'ask',
++      now: NOW
++    })
++    const target = () => ({ sessionId: SESSION, fence: fence(), assertAccess: () => {} })
++    const stale = target()
++    await host.releaseIdleSession(SESSION)
++    const idle = target()
++    await expect(voice.prepare(stale, 'person')).rejects.toThrow('unavailable')
++    const ready = await voice.prepare(idle, 'person')
++    expect(ready.fence).toBeGreaterThan(idle.fence)
++    expect(ready.fence).toBe(fence())
++    await expect(voice.open(idle, 'offer', () => {})).rejects.toThrow('unavailable')
++    permission = 'full-access'
++    await expect(voice.open(target(), 'offer', () => {})).rejects.toThrow('permissions')
++    permission = 'ask'
++    const hangUp = await voice.open(target(), 'offer', () => {})
++    await host.releaseIdleSession(SESSION)
++    expect(host.agentRunning(SESSION)).toBe(true)
++    expect((await host.currentWork(SESSION))?.working()).toBe(false)
++    hangUp()
++    await host.releaseIdleSession(SESSION)
++    expect(host.agentRunning(SESSION)).toBe(false)
++  } finally {
++    await rig.dispose()
++  }
++})
++
+ for (const committed of [false, true]) {
+   it(`keeps a finished run's agent when the next turn ${committed ? 'commits' : 'arrives'} during early release`, async () => {
+     let injected = false
+diff --git a/src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts b/src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts
+new file mode 100644
+index 000000000..f836c98f2
+--- /dev/null
++++ b/src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts
+@@ -0,0 +1,111 @@
++import { nextAgentSessionFence } from '../../../../shared/agent-session/lifecycle/leases/agent-session-next-fence'
++import { structuredAgentSessionImmediatePermission } from '../options/structured-agent-session-launch-permission'
++import { waitForStructuredAgentSessionStart } from '../startup/structured-agent-session-start-readiness'
++import type { StructuredAgentSessionMutationContext } from './structured-agent-session-mutation-context'
++import { selectStructuredAgentSessionOperationChild } from './structured-agent-session-operation-child'
++import { rewindInDoubt } from './structured-agent-session-send-preparation'
++
++type VoiceTarget = {
++  sessionId: string
++  fence: number
++  assertAccess: () => void
++}
++
++function voiceTarget(context: StructuredAgentSessionMutationContext, target: VoiceTarget) {
++  const { sessionId, fence } = target
++  target.assertAccess()
++  const { deps } = context
++  const record = deps.store.requireWritableRecord(sessionId)
++  const { adapter } = deps
++  if (
++    !record ||
++    record.provider !== 'codex' ||
++    !deps.agents.registration(record.provider) ||
++    !adapter.openVoice ||
++    deps.isReadOnlySession?.(sessionId) ||
++    record.lease.runtimeFence !== fence ||
++    record.lease.handoffStage ||
++    record.lease.unreconciled ||
++    rewindInDoubt(record)
++  ) {
++    throw new Error('Codex voice is unavailable for this chat.')
++  }
++  return { record, adapter, open: adapter.openVoice }
++}
++
++function readyVoice(context: StructuredAgentSessionMutationContext, target: VoiceTarget) {
++  const { record, adapter, open } = voiceTarget(context, target)
++  const current = selectStructuredAgentSessionOperationChild(context, target.sessionId)
++  if (
++    record.lease.claimStatus !== 'live' ||
++    !current.ok ||
++    current.child?.fence !== target.fence ||
++    current.readiness ||
++    adapter.runningPermissionMode?.(target.sessionId) !==
++      (structuredAgentSessionImmediatePermission(context.deps, record) ?? 'own')
++  ) {
++    throw new Error('Codex voice needs the current chat and its current permissions.')
++  }
++  return open
++}
++
++export function structuredAgentSessionVoice(
++  getContext: () => StructuredAgentSessionMutationContext
++) {
++  return {
++    async prepare(target: VoiceTarget, callerKey: string) {
++      const context = getContext()
++      const { sessionId } = target
++      const claimed = await context.serialize(sessionId, async () => {
++        const { record } = voiceTarget(context, target)
++        if (record.lease.claimStatus === 'live') {
++          return { fence: target.fence }
++        }
++        if (
++          record.lease.claimStatus !== 'released' ||
++          !(await context.openConversation(sessionId))
++        ) {
++          throw new Error('This Codex chat cannot be resumed.')
++        }
++        // A call may follow only the lease it starts, never a later replacement.
++        const { record: current } = voiceTarget(context, target)
++        if (current.lease.claimStatus !== 'released' || context.sessions.get(sessionId)?.child) {
++          throw new Error('The Codex chat changed during voice startup.')
++        }
++        return {
++          fence: nextAgentSessionFence(current.lease),
++          start: await context.claimAgent(sessionId, callerKey)
++        }
++      })
++      // Start and readiness both need the session lane to make progress.
++      if ('start' in claimed && claimed.start) {
++        const started = claimed.start.outcome.then((outcome) =>
++          outcome.ok ? ('ready' as const) : ('ended' as const)
++        )
++        if ((await waitForStructuredAgentSessionStart(started, 20_000)) !== 'ready') {
++          throw new Error('Could not resume Codex for voice.')
++        }
++      }
++      const current = selectStructuredAgentSessionOperationChild(context, sessionId)
++      if (
++        !current.ok ||
++        !current.child ||
++        current.child.fence !== claimed.fence ||
++        (current.readiness && (await current.readiness.wait(15_000)) !== 'ready')
++      ) {
++        throw new Error('Codex is not ready for voice.')
++      }
++      return context.serialize(sessionId, async () => {
++        readyVoice(context, { ...target, fence: claimed.fence })
++        return { fence: claimed.fence }
++      })
++    },
++    open(target: VoiceTarget, sdp: string, emit: (answer: string | null) => void) {
++      const context = getContext()
++      return context.serialize(target.sessionId, async () => {
++        const open = readyVoice(context, target)
++        return open(target.sessionId, target.fence, sdp, emit)
++      })
++    }
++  }
++}
+diff --git a/src/main/native-chat/agent-session-wire/providers/structured-agent-session-acquisition-route.ts b/src/main/native-chat/agent-session-wire/providers/structured-agent-session-acquisition-route.ts
+index 7bd2fd23c..359c1e16a 100644
+--- a/src/main/native-chat/agent-session-wire/providers/structured-agent-session-acquisition-route.ts
++++ b/src/main/native-chat/agent-session-wire/providers/structured-agent-session-acquisition-route.ts
+@@ -157,6 +157,16 @@ export function routeInterruptTurn(
+   )
+ }
+ 
++export function openSessionVoice(
++  adapter: StructuredAgentSessionAdapter,
++  ...args: Parameters<NonNullable<StructuredAgentSessionAdapter['openVoice']>>
++): () => void {
++  if (!adapter.openVoice) {
++    throw new Error('The current agent does not support voice.')
++  }
++  return adapter.openVoice(...args)
++}
++
+ export function acknowledgeSessionRouteRelease(
+   routes: Map<string, SessionRoute>,
+   stoppedAcquisition: (sessionId: string) => StructuredAgentSessionAcquisitionReceipt | undefined,
+diff --git a/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-account.ts b/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-account.ts
+index 3800b4ba9..7f239f96d 100644
+--- a/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-account.ts
++++ b/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-account.ts
+@@ -24,7 +24,19 @@ export type StructuredAgentSessionAdapterAccount = {
+   forgetAtRestHistory?(sessionId: string): void
+ }
+ 
+-/** How a provider stops, changes the permission mode of, and names the account of its children. */
++type StructuredAgentSessionAdapterVoice = {
++  /** WebRTC signaling only. A null answer ends the stream. */
++  openVoice?(
++    sessionId: string,
++    fence: number,
++    sdp: string,
++    emit: (answer: string | null) => void
++  ): () => void
++  hasActiveVoice?(sessionId: string): boolean
++}
++
++/** Operations tied to a provider child and its current account. */
+ export type StructuredAgentSessionAdapterControls = StructuredAgentSessionAdapterStop &
++  StructuredAgentSessionAdapterVoice &
+   StructuredAgentSessionAdapterPermission &
+   StructuredAgentSessionAdapterAccount
+diff --git a/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-router.ts b/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-router.ts
+index ade182708..896f3cfd5 100644
+--- a/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-router.ts
++++ b/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-router.ts
+@@ -4,28 +4,17 @@ import type { AgentSessionJournalIdentity } from '../../../../shared/agent-sessi
+ import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+ import type { StructuredAgentSessionAdapter as Adapter } from './structured-agent-session-adapter'
+ import type { StructuredAgentSessionAcquisitionReceipt } from '../startup/structured-agent-session-startup-attempt-contract'
+-import type {
+-  StructuredAgentRegistration,
+-  StructuredAgentRegistry
+-} from './structured-agent-registry'
+-
+-import {
+-  acknowledgeSessionRouteRelease,
+-  acquireSessionRoute,
+-  releaseSessionRoute,
+-  routeInterruptTurn,
+-  routeSupportsTurnInterrupt,
+-  stopSessionRoute,
+-  type SessionRoute
+-} from './structured-agent-session-acquisition-route'
++import type * as Registry from './structured-agent-registry'
++
++import * as routeOps from './structured-agent-session-acquisition-route'
+ 
+ export class StructuredAgentSessionAdapterRouter implements Adapter {
+-  private readonly routes = new Map<string, SessionRoute>()
++  private readonly routes = new Map<string, routeOps.SessionRoute>()
+   private allAdaptersClosed = false
+   private closePromise: Promise<void> | null = null
+ 
+   constructor(
+-    private readonly agents: StructuredAgentRegistry,
++    private readonly agents: Registry.StructuredAgentRegistry,
+     private readonly closeAdapters: () => Promise<void>
+   ) {}
+ 
+@@ -40,12 +29,12 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
+     if (this.allAdaptersClosed) {
+       throw new Error('structured session adapter router is closed')
+     }
+-    const registration = this.requireAgent(input.identity)
+-    return acquireSessionRoute(input, registration, this.routes, () => this.allAdaptersClosed)
++    const agent = this.requireAgent(input.identity)
++    return routeOps.acquireSessionRoute(input, agent, this.routes, () => this.allAdaptersClosed)
+   }
+ 
+   async releaseAcquisition(input: { sessionId: string }): Promise<boolean> {
+-    return releaseSessionRoute(input, this.routes, () => this.adapters())
++    return routeOps.releaseSessionRoute(input, this.routes, () => this.adapters())
+   }
+ 
+   open: Adapter['open'] = (input) => this.owner(input.sessionId).open(input)
+@@ -140,9 +129,9 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
+ 
+   cancelTurn: Adapter['cancelTurn'] = (input) => this.owner(input.sessionId).cancelTurn(input)
+   supportsTurnInterrupt: NonNullable<Adapter['supportsTurnInterrupt']> = (id, agent) =>
+-    routeSupportsTurnInterrupt(this.capabilityOwner(id, agent)?.adapter, id, agent)
++    routeOps.routeSupportsTurnInterrupt(this.capabilityOwner(id, agent)?.adapter, id, agent)
+   interruptTurn: NonNullable<Adapter['interruptTurn']> = (input) =>
+-    routeInterruptTurn(this.liveOwnerOrNull(input.sessionId), input)
++    routeOps.routeInterruptTurn(this.liveOwnerOrNull(input.sessionId), input)
+ 
+   changeThreadGoal: NonNullable<Adapter['changeThreadGoal']> = (input) =>
+     this.owner(input.sessionId).changeThreadGoal?.(input) ??
+@@ -157,6 +146,9 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
+   private live = (id: string) => this.liveOwnerOrNull(id)
+   holdsDispatch = (id: string) => this.live(id)?.holdsDispatch?.(id) ?? false
+   confirmIdle = (id: string) => this.live(id)?.confirmIdle?.(id)
++  hasActiveVoice = (id: string) => this.live(id)?.hasActiveVoice?.(id) === true
++  openVoice: NonNullable<Adapter['openVoice']> = (id, fence, sdp, emit) =>
++    routeOps.openSessionVoice(this.owner(id), id, fence, sdp, emit)
+   reconcileStaleChildWork = (id: string) => !!this.live(id)?.reconcileStaleChildWork?.(id)
+   relayOpenWork = (id: string, run: boolean) => this.live(id)?.relayOpenWork?.(id, run) ?? null
+   liveTurnId = (id: string) => this.live(id)?.liveTurnId?.(id)
+@@ -290,7 +282,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
+     if (route.state === 'acquiring') {
+       return this.releaseAcquisition({ sessionId })
+     }
+-    return stopSessionRoute(route, () => stop(route.registration.adapter))
++    return routeOps.stopSessionRoute(route, () => stop(route.registration.adapter))
+   }
+ 
+   hasOwnedAcquisition = (sessionId: string): boolean => {
+@@ -332,10 +324,10 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
+ 
+   /** Retain stop receipts until durable ownership is released. */
+   acknowledgeSessionRelease = (
+-    sessionId: string,
+-    acquisition?: StructuredAgentSessionAcquisitionReceipt
++    id: string,
++    receipt?: StructuredAgentSessionAcquisitionReceipt
+   ): void =>
+-    acknowledgeSessionRouteRelease(this.routes, this.stoppedAcquisition, sessionId, acquisition)
++    routeOps.acknowledgeSessionRouteRelease(this.routes, this.stoppedAcquisition, id, receipt)
+ 
+   private owner(sessionId: string): Adapter {
+     const adapter = this.liveOwnerOrNull(sessionId)
+@@ -345,8 +337,8 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
+     return adapter
+   }
+ 
+-  private capabilityOwner(sessionId: string, agent?: string): StructuredAgentRegistration | null {
+-    const route = this.routes.get(sessionId)
++  private capabilityOwner(id: string, agent?: string): Registry.StructuredAgentRegistration | null {
++    const route = this.routes.get(id)
+     const live = route?.state === 'live' ? route.registration : null
+     return live ?? (agent ? this.agents.registration(agent) : null)
+   }
+@@ -358,7 +350,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
+ 
+   private requireAgent(
+     identity: Pick<AgentSessionJournalIdentity, 'agent'>
+-  ): StructuredAgentRegistration {
++  ): Registry.StructuredAgentRegistration {
+     const registration = this.agents.registration(identity.agent)
+     if (!registration) {
+       throw new Error(`structured sessions do not support ${identity.agent}`)
+diff --git a/src/main/native-chat/agent-session-wire/termination/structured-agent-session-conversation-lifetime.ts b/src/main/native-chat/agent-session-wire/termination/structured-agent-session-conversation-lifetime.ts
+index 8b5b068cd..d6c0b6bec 100644
+--- a/src/main/native-chat/agent-session-wire/termination/structured-agent-session-conversation-lifetime.ts
++++ b/src/main/native-chat/agent-session-wire/termination/structured-agent-session-conversation-lifetime.ts
+@@ -179,7 +179,7 @@ export function createStructuredAgentSessionConversationLifetime(
+     now: () => host.context().now(),
+     isDisposed: () => shutdown.signal.aborted,
+     deliveryActive: host.deliveryActive,
+-    childWorkOpen: host.childWorkOpen,
++    childWorkOpen: (id) => host.childWorkOpen(id) || deps().adapter.hasActiveVoice?.(id) === true,
+     viewed: host.viewed,
+     store: {
+       getConversation: (sessionId) => deps().store.getConversation(sessionId),
+diff --git a/src/main/runtime/rpc/callers/teammate-method-classes.json b/src/main/runtime/rpc/callers/teammate-method-classes.json
+index bec87fad7..fa4119a50 100644
+--- a/src/main/runtime/rpc/callers/teammate-method-classes.json
++++ b/src/main/runtime/rpc/callers/teammate-method-classes.json
+@@ -723,6 +723,8 @@
+     "agentHooks.getClaudeSideloadPolicy",
+     "agentHooks.prepareCodexForWslPane",
+     "agentHooks.status",
++    "agentSession.codexVoice",
++    "agentSession.prepareCodexVoice",
+     "agentSession.restartContinue",
+     "agentSession.restartLaunchSettled",
+     "agentSession.restartResumable",
+diff --git a/src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts b/src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts
+index 74153986b..f3d491794 100644
+--- a/src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts
++++ b/src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts
+@@ -255,6 +255,7 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
+         .STRUCTURED_AGENT_SESSION_METHODS,
+     {
+       streamingNames: [
++        'agentSession.codexVoice',
+         'agentSession.subscribe',
+         'agentSession.subscribeStatus',
+         'agentSession.subscribeTurnCompletions'
+diff --git a/src/main/runtime/rpc/methods/structured-sessions/structured-agent-session.ts b/src/main/runtime/rpc/methods/structured-sessions/structured-agent-session.ts
+index 0e1dec1ca..ec1980534 100644
+--- a/src/main/runtime/rpc/methods/structured-sessions/structured-agent-session.ts
++++ b/src/main/runtime/rpc/methods/structured-sessions/structured-agent-session.ts
+@@ -12,6 +12,10 @@ import { STRUCTURED_AGENT_SESSION_USAGE_LIMIT_CONTINUE_METHODS } from './catalog
+ import { STRUCTURED_AGENT_SESSION_SKIP_ASYNC_QUESTIONS_METHODS } from './conversation/structured-agent-session-skip-async-questions'
+ import { STRUCTURED_AGENT_SESSION_CLOSE_METHOD } from './conversation/structured-agent-session-close-method'
+ import { STRUCTURED_AGENT_SESSION_DELETE_METHOD } from './conversation/structured-agent-session-delete-method'
++import {
++  CODEX_VOICE_METHOD,
++  PREPARE_CODEX_VOICE_METHOD
++} from './subscriptions/structured-agent-session-codex-voice'
+ import { STRUCTURED_AGENT_SESSION_SUBSCRIBE_METHOD } from './subscriptions/structured-agent-session-subscribe-method'
+ import { STRUCTURED_AGENT_SESSION_LIVE_TEXT_SHOWN_METHOD } from './subscriptions/structured-agent-session-live-text-shown-method'
+ import {
+@@ -28,7 +32,6 @@ import {
+   ensureStructuredHostInstalled as ensureHostInstalled,
+   requireInstalledStructuredHost as requireInstalledHost,
+   requireStructuredCapability,
+-  requireStructuredCleanupHost,
+   requireStructuredSessionHost as requireSessionHost,
+   structuredCallerFor as callerFor
+ } from './creation/structured-agent-session-gate'
+@@ -45,7 +48,7 @@ import { STRUCTURED_AGENT_SESSION_RENAME_METHODS } from './conversation/structur
+ import { STRUCTURED_AGENT_SESSION_QUEUED_METHODS } from './conversation/structured-agent-session-queued-methods'
+ import { STRUCTURED_AGENT_SESSION_RESTART_RESUME_METHODS } from './conversation/structured-agent-session-restart-resume'
+ import { STRUCTURED_AGENT_SESSION_STATUS_METHODS } from './subscriptions/structured-agent-session-status-stream'
+-import { structuredAgentSessionSubscriptionBase as subscriptionBaseFor } from './subscriptions/structured-agent-session-subscription-id'
++import { STRUCTURED_AGENT_SESSION_UNSUBSCRIBE_METHOD } from './subscriptions/structured-agent-session-unsubscribe-method'
+ import { STRUCTURED_AGENT_SESSION_TURN_COMPLETION_METHODS } from './subscriptions/structured-agent-session-turn-completion-stream'
+ import { STRUCTURED_AGENT_SESSION_THREAD_GOAL_METHODS } from './conversation/structured-agent-session-thread-goal'
+ import { STRUCTURED_AGENT_SESSION_CONVERSATION_OUTLINE_METHODS } from './history/structured-agent-session-conversation-outline'
+@@ -64,8 +67,7 @@ import {
+   RewindCheckpointParams,
+   RewindParams,
+   SendParams,
+-  SleepWorkspaceParams,
+-  UnsubscribeParams
++  SleepWorkspaceParams
+ } from '../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
+ import '../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-continue-params'
+ import '../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-rename-params'
+@@ -255,25 +257,11 @@ export const STRUCTURED_AGENT_SESSION_METHODS = [
+       )
+     }
+   }),
++  PREPARE_CODEX_VOICE_METHOD,
++  CODEX_VOICE_METHOD,
+   STRUCTURED_AGENT_SESSION_SUBSCRIBE_METHOD,
+   STRUCTURED_AGENT_SESSION_LIVE_TEXT_SHOWN_METHOD,
+-  defineMethod({
+-    name: 'agentSession.unsubscribe',
+-    permission: 'workspace',
+-    share: SHARE_BY_SESSION,
+-    params: UnsubscribeParams,
+-    handler: async (params, ctx) => {
+-      requireStructuredCleanupHost(ctx)
+-      const base = subscriptionBaseFor(ctx, params.sessionId)
+-      if (params.subscriptionId) {
+-        ctx.runtime.cleanupSubscription(`${base}:${params.subscriptionId}`)
+-        return { unsubscribed: true }
+-      }
+-      ctx.runtime.cleanupSubscription(base)
+-      ctx.runtime.cleanupSubscriptionsByPrefix(`${base}:`)
+-      return { unsubscribed: true }
+-    }
+-  }),
++  STRUCTURED_AGENT_SESSION_UNSUBSCRIBE_METHOD,
+   ...STRUCTURED_AGENT_SESSION_HOLD_METHODS,
+   ...STRUCTURED_AGENT_SESSION_REVEAL_METHODS,
+   ...STRUCTURED_AGENT_SESSION_REGENERATE_NAME_METHODS,
+diff --git a/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-codex-voice.ts b/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-codex-voice.ts
+new file mode 100644
+index 000000000..f5121518c
+--- /dev/null
++++ b/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-codex-voice.ts
+@@ -0,0 +1,89 @@
++import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../../shared/orca-profiles/orca-cloud-team-policy'
++import { onTeamFeatureBlockChanged } from '../../../../../orca-profiles/cloud-auth/active-team-capabilities'
++import {
++  CodexVoiceParams,
++  PrepareCodexVoiceParams
++} from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
++import { assertTeamAllowsCloudVoice } from '../../../../../speech/voice-team-policy'
++import { defineMethod, defineStreamingMethod, type RpcContext } from '../../../core'
++import {
++  requireStructuredSessionHost,
++  structuredCallerFor
++} from '../creation/structured-agent-session-gate'
++import { bindStructuredAgentSessionStream } from './structured-agent-session-status-stream'
++import { structuredAgentSessionSubscriptionId } from './structured-agent-session-subscription-id'
++
++function voiceSession(ctx: RpcContext, sessionId: string, fence: number) {
++  const host = requireStructuredSessionHost(ctx, sessionId)
++  const assertAccess = (): void => {
++    ctx.signal?.throwIfAborted()
++    assertTeamAllowsCloudVoice()
++    if (requireStructuredSessionHost(ctx, sessionId) !== host) {
++      throw new Error('The Codex host changed.')
++    }
++  }
++  return { voice: host.mutations.voice, target: { sessionId, fence, assertAccess } }
++}
++
++export const PREPARE_CODEX_VOICE_METHOD = defineMethod({
++  name: 'agentSession.prepareCodexVoice',
++  permission: 'workspace',
++  share: 'not-shared',
++  params: PrepareCodexVoiceParams,
++  handler: async ({ sessionId, fence }, ctx) => {
++    const { voice, target } = voiceSession(ctx, sessionId, fence)
++    return voice.prepare(target, structuredCallerFor(ctx).callerKey)
++  }
++})
++
++export const CODEX_VOICE_METHOD = defineStreamingMethod({
++  name: 'agentSession.codexVoice',
++  permission: 'workspace',
++  share: 'not-shared',
++  params: CodexVoiceParams,
++  handler: async ({ sessionId, fence, sdp }, ctx, emit) => {
++    const { voice, target } = voiceSession(ctx, sessionId, fence)
++    const id = `voice:${structuredAgentSessionSubscriptionId(ctx, sessionId)}`
++    let stop: (() => void) | undefined
++    const unwatch = onTeamFeatureBlockChanged(
++      ORCA_CLOUD_TEAM_POLICY_FLAGS.cloudVoice,
++      (blocked) => {
++        if (blocked) {
++          stop?.()
++        }
++      }
++    )
++    const stream = bindStructuredAgentSessionStream(ctx, id, () => {
++      unwatch()
++      stop?.()
++    })
++    try {
++      stop = await voice.open(
++        {
++          ...target,
++          assertAccess: () => {
++            if (stream.isClosed()) {
++              throw new Error('Voice request cancelled.')
++            }
++            target.assertAccess()
++          }
++        },
++        sdp,
++        (answer) => {
++          if (!stream.isClosed()) {
++            emit(answer)
++            if (answer === null) {
++              stream.close()
++            }
++          }
++        }
++      )
++      if (stream.isClosed()) {
++        stop()
++      }
++    } catch (error) {
++      stream.close()
++      throw error
++    }
++  }
++})
+diff --git a/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-unsubscribe-method.ts b/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-unsubscribe-method.ts
+new file mode 100644
+index 000000000..fab0b72ac
+--- /dev/null
++++ b/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-unsubscribe-method.ts
+@@ -0,0 +1,26 @@
++import { SHARE_BY_SESSION } from '../../../../../../shared/bots/bot-share-rpc-methods'
++import { UnsubscribeParams } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
++import { defineMethod } from '../../../core'
++import { requireStructuredCleanupHost } from '../creation/structured-agent-session-gate'
++import { structuredAgentSessionSubscriptionBase as subscriptionBaseFor } from './structured-agent-session-subscription-id'
++
++export const STRUCTURED_AGENT_SESSION_UNSUBSCRIBE_METHOD = defineMethod({
++  name: 'agentSession.unsubscribe',
++  permission: 'workspace',
++  share: SHARE_BY_SESSION,
++  params: UnsubscribeParams,
++  handler: async (params, ctx) => {
++    requireStructuredCleanupHost(ctx)
++    const base = subscriptionBaseFor(ctx, params.sessionId)
++    if (params.subscriptionId) {
++      ctx.runtime.cleanupSubscription(`${base}:${params.subscriptionId}`)
++      ctx.runtime.cleanupSubscription(`voice:${base}:${params.subscriptionId}`)
++      return { unsubscribed: true }
++    }
++    ctx.runtime.cleanupSubscription(base)
++    ctx.runtime.cleanupSubscriptionsByPrefix(`${base}:`)
++    ctx.runtime.cleanupSubscription(`voice:${base}`)
++    ctx.runtime.cleanupSubscriptionsByPrefix(`voice:${base}:`)
++    return { unsubscribed: true }
++  }
++})
+diff --git a/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-voice-unsubscribe.test.ts b/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-voice-unsubscribe.test.ts
+new file mode 100644
+index 000000000..5f2417968
+--- /dev/null
++++ b/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-voice-unsubscribe.test.ts
+@@ -0,0 +1,51 @@
++import { expect, it } from 'vitest'
++import { setStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
++import { RuntimeSubscriptionRegistry } from '../../../../client/runtime-subscription-registry'
++import {
++  call,
++  clearStructuredHostStub,
++  hostStub
++} from '../protocol/structured-agent-session-rpc.test-fixture'
++import {
++  SESSION,
++  STRUCTURED_CLIENT
++} from '../protocol/structured-agent-session-rpc-client.test-fixture'
++
++it('bulk unsubscribe ends the voice and transcript registrations only for the departing chat', async () => {
++  const registry = new RuntimeSubscriptionRegistry()
++  const open = new Set([
++    'agentSession:connection-a:session-alpha',
++    'agentSession:connection-a:session-alpha:transcript',
++    'voice:agentSession:connection-a:session-alpha',
++    'voice:agentSession:connection-a:session-alpha:voice-frame',
++    'voice:agentSession:connection-a:session-beta:voice-frame',
++    'voice:agentSession:connection-b:session-alpha:voice-frame'
++  ])
++  for (const id of open) {
++    registry.register(id, () => {
++      open.delete(id)
++    })
++  }
++  setStructuredAgentSessionHost(hostStub())
++  try {
++    const reply = await call(
++      'agentSession.unsubscribe',
++      { sessionId: SESSION },
++      {
++        ...STRUCTURED_CLIENT,
++        connectionId: 'connection-a'
++      },
++      {
++        cleanupSubscription: registry.cleanup.bind(registry),
++        cleanupSubscriptionsByPrefix: registry.cleanupByPrefix.bind(registry)
++      }
++    )
++    expect(reply).toMatchObject({ ok: true, result: { unsubscribed: true } })
++    expect([...open]).toEqual([
++      'voice:agentSession:connection-a:session-beta:voice-frame',
++      'voice:agentSession:connection-b:session-alpha:voice-frame'
++    ])
++  } finally {
++    clearStructuredHostStub()
++  }
++})
+diff --git a/src/renderer/src/components/bots/BotGroupChat.tsx b/src/renderer/src/components/bots/BotGroupChat.tsx
+index 955cebf90..090623e89 100644
+--- a/src/renderer/src/components/bots/BotGroupChat.tsx
++++ b/src/renderer/src/components/bots/BotGroupChat.tsx
+@@ -106,14 +106,13 @@ export function BotGroupChat({
+   const unaskedOwnerIds = useMemo(() => unaskedOwnerPostIds(loaded), [loaded])
+   const readers = useBotGroupReaders(group, bots, messages)
+   const roomScope = `${BOT_GROUP_DRAFT_SCOPE_PREFIX}${roomId}`
+-  const { room, mentionNames, recipientId, localBots } = useBotGroupComposerRoom(
++  const { room, mentionNames, chosenId, chosen, voice, localBots } = useBotGroupComposerRoom(
+     roomScope,
+     group,
+     bots,
++    { sessions, isVisible, isFocusedGroup, tabId },
+     (group) => apply({ kind: 'group', group: botGroupRoom(group, threadId) })
+   )
+-  const chosenId = group?.members.find((member) => member.botId === recipientId)?.sessionId
+-  const chosen = chosenId ? sessions.get(chosenId) : undefined
+   const composerRef = useRef<NativeChatComposerHandle>(null)
+   const working =
+     group?.members.some((member) => sessions.get(member.sessionId)?.isWorking) ?? false
+@@ -234,6 +233,7 @@ export function BotGroupChat({
+       group,
+       bots: localBots,
+       chosen,
++      voice: voice.controls,
+       onSent,
+       onError: setError,
+       onSubmitted: jumpToLatest
+@@ -257,6 +257,7 @@ export function BotGroupChat({
+         {group && roomName && !surface.find.isOpen && (messages.length > 0 || pendingRow) ? (
+           <BotGroupChatHeader group={group} title={roomName} />
+         ) : null}
++        {voice.panel(transport)}
+         <NativeChatDockTranscript>
+           <NativeChatMentionNamesContext.Provider value={mentionNames}>
+             <NativeChatTranscriptViewport
+diff --git a/src/renderer/src/components/bots/BotGroupSessionReader.tsx b/src/renderer/src/components/bots/BotGroupSessionReader.tsx
+index 08d539f99..40cf20e45 100644
+--- a/src/renderer/src/components/bots/BotGroupSessionReader.tsx
++++ b/src/renderer/src/components/bots/BotGroupSessionReader.tsx
+@@ -33,6 +33,7 @@ export type BotGroupMemberAsyncQuestion = {
+ 
+ export type BotGroupSession = ReturnType<typeof useStructuredAgentSession> & {
+   agent: string
++  voiceBlocked: boolean
+   groupTurnItems: BotGroupLiveReader
+   asyncQuestion: BotGroupMemberAsyncQuestion | null
+   /** What still queues a posted answer: the member's queue cards and the steers its host holds. */
+@@ -176,15 +177,17 @@ export const BotGroupSessionReader = memo(function BotGroupSessionReader({
+     activeAgent,
+     controller
+   )
++  const voiceBlocked = hostExecution.stopping || Boolean(hostExecution.stagedTargetSelection)
+   const session = useMemo(
+     () => ({
+       ...controller,
+       agent: activeAgent,
++      voiceBlocked,
+       groupTurnItems: journal,
+       asyncQuestion,
+       answerCards
+     }),
+-    [controller, activeAgent, journal, asyncQuestion, answerCards]
++    [controller, activeAgent, voiceBlocked, journal, asyncQuestion, answerCards]
+   )
+   useEffect(() => {
+     report(turn.sessionId, session)
+diff --git a/src/renderer/src/components/bots/bot-group-compact-audience.test.tsx b/src/renderer/src/components/bots/bot-group-compact-audience.test.tsx
+index d7b675e34..0cf18db5c 100644
+--- a/src/renderer/src/components/bots/bot-group-compact-audience.test.tsx
++++ b/src/renderer/src/components/bots/bot-group-compact-audience.test.tsx
+@@ -43,7 +43,14 @@ const bots = compactRoomBots.map((bot) => makeTestBot({ ...bot, hostId: 'local'
+ 
+ function composer(group: ReturnType<typeof compactRoom>, images: { id: string; path: string }[]) {
+   return renderHook(() => {
+-    const { room, recipientId } = useBotGroupComposerRoom(scope, group, bots, () => {})
++    const { room, chosenId } = useBotGroupComposerRoom(
++      scope,
++      group,
++      bots,
++      { sessions: new Map(), isVisible: false, isFocusedGroup: false, tabId: 'tab-1' },
++      () => {}
++    )
++    const recipientId = group.members.find((member) => member.sessionId === chosenId)?.botId ?? null
+     const { transport } = useBotGroupComposerTransport({
+       roomId: group.id,
+       threadId: undefined,
+diff --git a/src/renderer/src/components/bots/use-bot-group-composer-room.tsx b/src/renderer/src/components/bots/use-bot-group-composer-room.tsx
+index cc1565027..3e4bca02d 100644
+--- a/src/renderer/src/components/bots/use-bot-group-composer-room.tsx
++++ b/src/renderer/src/components/bots/use-bot-group-composer-room.tsx
+@@ -23,17 +23,27 @@ import { subscribeToNativeChatComposerDraft } from '../native-chat/drafts/native
+ import { readNativeChatDraftCache } from '../native-chat/drafts/native-chat-draft-views'
+ import { BotAvatar } from './BotAvatar'
+ import { BotGroupReplyPicker } from './BotGroupReplyPicker'
++import type { BotGroupSession } from './BotGroupSessionReader'
++import { useCodexVoicePanel } from '../native-chat/voice/CodexVoice'
+ 
+ /** The group composer's room: `@` lists members, and who would answer the current draft. */
+ export function useBotGroupComposerRoom(
+   draftScope: string,
+   group: BotGroup | undefined,
+   bots: readonly Bot[],
++  view: {
++    sessions: ReadonlyMap<string, BotGroupSession>
++    isVisible: boolean
++    isFocusedGroup: boolean
++    tabId: string
++  },
+   onGroupChange: (group: BotGroup) => void
+ ): {
+   room: NativeChatComposerRoom | undefined
+   mentionNames: string[]
+-  recipientId: string | null
++  chosenId: string | undefined
++  chosen: BotGroupSession | undefined
++  voice: ReturnType<typeof useCodexVoicePanel>
+   localBots: readonly Bot[]
+ } {
+   const t = useTranslate()
+@@ -115,7 +125,22 @@ export function useBotGroupComposerRoom(
+       },
+     [changeGroup, group, localBots, memberBots, sentDraft, t]
+   )
+-  return { room, mentionNames, recipientId, localBots }
++  const chosenId = group?.members.find((member) => member.botId === recipientId)?.sessionId
++  const chosen = chosenId ? view.sessions.get(chosenId) : undefined
++  const recipient = localBots.find((bot) => bot.id === recipientId)
++  const voice = useCodexVoicePanel(
++    view.isVisible && view.isFocusedGroup,
++    JSON.stringify([view.tabId, draftScope]),
++    group && chosenId && chosen?.agent === 'codex' && recipient && !recipient.paused
++      ? {
++          name: recipient.name,
++          target: botTarget(group),
++          sessionId: chosenId,
++          fence: chosen.voiceBlocked || chosen.sendsHeld ? null : chosen.fence
++        }
++      : null
++  )
++  return { room, mentionNames, chosenId, chosen, voice, localBots }
+ }
+ 
+ const NO_NOTICES: readonly NativeChatComposerNotice[] = []
+diff --git a/src/renderer/src/components/bots/use-bot-group-composer-transport.ts b/src/renderer/src/components/bots/use-bot-group-composer-transport.ts
+index 484963845..cf72f02a8 100644
+--- a/src/renderer/src/components/bots/use-bot-group-composer-transport.ts
++++ b/src/renderer/src/components/bots/use-bot-group-composer-transport.ts
+@@ -47,6 +47,7 @@ export function useBotGroupComposerTransport(props: {
+   /** The room's members on its host, whom a quoted reply addresses. */
+   bots: readonly Bot[]
+   chosen: BotGroupSession | undefined
++  voice?: NativeChatStructuredComposerTransport['voice']
+   onSent: (message: BotGroupMessage) => void
+   onError: (error: string | null) => void
+   onSubmitted?: () => void
+@@ -187,6 +188,7 @@ export function useBotGroupComposerTransport(props: {
+       : null)
+ 
+   const transport: NativeChatStructuredComposerTransport = {
++    voice: props.voice,
+     runtime: runtimeEnvironmentId ? 'remote' : 'local',
+     sessionId: uploadSessionId ?? `${BOT_GROUP_DRAFT_SCOPE_PREFIX}${roomId}`,
+     runtimeEnvironmentId,
+diff --git a/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx b/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
+index 7c3949693..015ada72a 100644
+--- a/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
++++ b/src/renderer/src/components/native-chat/NativeChatStructuredSession.tsx
+@@ -1,4 +1,5 @@
+ import { useContext } from 'react'
++import { useBotChatVoice } from './voice/CodexVoice'
+ import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
+ import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
+ import { NativeChatPairedServerAskStack } from './paired-server-asks/NativeChatPairedServerAskStack'
+@@ -64,14 +65,8 @@ import { useNativeChatHostSendGate } from '@/components/native-chat/host-access/
+ import { useStructuredAgentSessionStartFailureFacts } from '@/components/native-chat/messages/notices/use-structured-agent-session-start-failure-facts'
+ import { pendingPromptsAllUnanswerableHere } from '../../../../shared/agent-session/requests/prompts/agent-session-approval-subject'
+ import { NativeChatHostSetupContext } from '@/components/native-chat/host-access/native-chat-host-setup'
+-import {
+-  NativeChatWorkerChipHost,
+-  NativeChatWorkerChipSlot
+-} from './tools/tasks/dock/worker-chip-slot'
+-import {
+-  NativeChatWorkerApprovalTimeline,
+-  nativeChatWorkerApprovalParty
+-} from './worker-approvals/NativeChatWorkerApprovals'
++import * as workerChip from './tools/tasks/dock/worker-chip-slot'
++import * as workerApproval from './worker-approvals/NativeChatWorkerApprovals'
+ 
+ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredViewProps, 'mode'>) {
+   const { ownerWorktreeId, turnBot, bot: chatBot } = useBotChatOwner(props)
+@@ -188,7 +183,9 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+   )
+   useVisibleChatHostAgents(props.target, props.isVisible, props.sessionId)
+   const forks = useNativeChatPaneFork(activeProps, controller, ownerWorktreeId)
++  const voice = useBotChatVoice(activeProps, chatBot, hostExecution, controller.fence)
+   const transport = useNativeChatStructuredComposerTransport({
++    voice: voice.controls,
+     props: activeProps,
+     controller,
+     forks,
+@@ -262,8 +259,9 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+               handOff
+             )}
+             <NativeChatWorkerAutoCloseBanner pane={activeProps} />
++            {voice.panel(transport)}
+             <NativeChatDockTranscript>
+-              <NativeChatWorkerChipHost chip={subagents.chip}>
++              <workerChip.NativeChatWorkerChipHost chip={subagents.chip}>
+                 <NativeChatContextClearFade
+                   clearing={controller.contextClear.clearing && viewState.kind !== 'error'}
+                   overlay={
+@@ -288,8 +286,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+                       <NativeChatOrcaStopContext.Provider value={continuation.view}>
+                         <NativeChatHostSetupContext.Provider value={setup}>
+                           <BotChatSwitchScopeContext.Provider value={switchScope}>
+-                            <NativeChatWorkerApprovalTimeline
+-                              party={nativeChatWorkerApprovalParty(activeProps)}
++                            <workerApproval.NativeChatWorkerApprovalTimeline
++                              party={workerApproval.nativeChatWorkerApprovalParty(activeProps)}
+                               target={props.target}
+                             >
+                               {(timedRows) => (
+@@ -318,17 +316,17 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
+                                   runtimeContext={imageRuntimeContext}
+                                   deliveryNotices={deliveryNotices}
+                                   {...{ turnBot, botHome: bot.kickoff, timedRows, transport }}
+-                                  workerChip={<NativeChatWorkerChipSlot />}
++                                  workerChip={<workerChip.NativeChatWorkerChipSlot />}
+                                 />
+                               )}
+-                            </NativeChatWorkerApprovalTimeline>
++                            </workerApproval.NativeChatWorkerApprovalTimeline>
+                           </BotChatSwitchScopeContext.Provider>
+                         </NativeChatHostSetupContext.Provider>
+                       </NativeChatOrcaStopContext.Provider>
+                     </NativeChatRowActionsProvider>
+                   )}
+                 </NativeChatContextClearFade>
+-              </NativeChatWorkerChipHost>
++              </workerChip.NativeChatWorkerChipHost>
+             </NativeChatDockTranscript>
+             <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
+               {subagents.dock}
+diff --git a/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx b/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx
+index 2e4305ea9..0955bf8c3 100644
+--- a/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx
++++ b/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx
+@@ -22,6 +22,7 @@ import {
+ // Dev-only: everything drawn around the message box, every neighbour on, in main's order.
+ // Read composer/AGENTS.md before changing the composer or anything above or below it.
+ type Scene = {
++  voice?: boolean
+   /** The worker island's list open instead of its folded pill. */
+   open?: boolean
+   /** A question card stands in for the composer, as a chat's does. */
+@@ -152,6 +153,7 @@ async function showJumpToLatest(frame: HTMLElement): Promise<void> {
+ function scene(
+   width: number,
+   {
++    voice = false,
+     open = false,
+     question = false,
+     bare = false,
+@@ -195,7 +197,7 @@ function scene(
+                   hosted: true,
+                   dockTranscript: true,
+                   promptReplacesComposer: true,
+-                  composer: <RealComposer />,
++                  composer: <RealComposer voice={voice} />,
+                   promptCard: prompt ? <PromptCard kind={prompt} /> : undefined
+                 }
+               )}
+@@ -211,6 +213,9 @@ function scene(
+   })
+ }
+ 
++export const voice320 = scene(320, { usage: limitHit, voice: true })
++export const voice390 = scene(390, { usage: limitHit, voice: true })
++export const voice720 = scene(720, { usage: limitHit, voice: true })
+ export const limit320 = scene(320, { usage: limitHit })
+ export const limit390 = scene(390, { usage: limitHit })
+ export const limit720 = scene(720, { usage: limitHit })
+diff --git a/src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx b/src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx
+index d266c7cec..2d18637a4 100644
+--- a/src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx
++++ b/src/renderer/src/components/native-chat/composer/NativeChatComposerPane.tsx
+@@ -396,10 +396,10 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
+             terminalHost={structuredTransport ? undefined : imageOwner?.runtimeContext}
+             {...sendButton}
+             {...{ isWorking, isStopping, afterStop, attachDisabled, imeEnterGesture }}
++            voice={editSession ? undefined : structuredTransport?.voice}
+             {...Dictation.nativeChatDictationFieldProps(dict)}
+             {...draftEvents}
+-            onKeyDown={handleKeyDown}
+-            onPaste={handlePasteEvent}
++            {...{ onKeyDown: handleKeyDown, onPaste: handlePasteEvent }}
+             pickerListboxId={picker.listboxId}
+             onChoosePickerItem={goalMode.interceptPick(orcaCommands.interceptPick(completeItem))}
+             goalMode={goalMode}
+diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
+index a7395fe45..2680152e9 100644
+--- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
++++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
+@@ -1,3 +1,4 @@
++import { CodexVoiceButton } from '../../voice/CodexVoiceButton'
+ import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
+ import { NativeChatRoomContext } from '../../native-chat-room-context'
+ import { memo, useContext } from 'react'
+@@ -25,6 +26,7 @@ import { NativeChatComposerPermissionPicker } from '../../session/options/contro
+ import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
+ import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
+ import { NativeChatAttachButton } from './NativeChatAttachButton'
++import type { NativeChatStructuredComposerTransport } from '../submit/native-chat-structured-composer-transport'
+ import { NativeChatDictationButton } from './NativeChatDictationButton'
+ import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
+ import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
+@@ -54,6 +56,7 @@ export type NativeChatComposerActionsProps = {
+   isDictating: boolean
+   isDictationHoldMode: boolean
+   onAttach: () => void
++  voice?: NativeChatStructuredComposerTransport['voice']
+   onDictationToggle: () => void
+   onDictationHoldStart: () => void
+   onDictationHoldEnd: () => void
+@@ -96,6 +99,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+   isDictating,
+   isDictationHoldMode,
+   onAttach,
++  voice,
+   onDictationToggle,
+   onDictationHoldStart,
+   onDictationHoldEnd,
+@@ -318,6 +322,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+         ]
+       : []),
+     { id: 'dictation', priority: 2, content: dictation },
++    ...(voice ? [{ id: 'codex-voice', content: <CodexVoiceButton voice={voice} /> }] : []),
+     ...(draftNotSaved
+       ? [{ id: 'draft', priority: 1, content: <NativeChatComposerDraftNotSavedIcon shown /> }]
+       : []),
+diff --git a/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx b/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx
+index b8d870024..894436c13 100644
+--- a/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx
++++ b/src/renderer/src/components/native-chat/composer/editor/NativeChatComposerField.tsx
+@@ -73,6 +73,7 @@ export function NativeChatComposerField({
+   onHoverMentionOption,
+   onRemoveImageAttachment,
+   onAttach,
++  voice,
+   onDictationToggle,
+   onDictationHoldStart,
+   onDictationHoldEnd,
+@@ -396,6 +397,7 @@ export function NativeChatComposerField({
+                 isDictating={isDictating}
+                 isDictationHoldMode={isDictationHoldMode}
+                 onAttach={attach}
++                voice={voice}
+                 onDictationToggle={dictationToggle}
+                 onDictationHoldStart={dictationHoldStart}
+                 onDictationHoldEnd={dictationHoldEnd}
+diff --git a/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-catalog.ts b/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-catalog.ts
+index aa30d3d23..bbdb4ac1e 100644
+--- a/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-catalog.ts
++++ b/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-catalog.ts
+@@ -1,4 +1,5 @@
+ import { useMemo } from 'react'
++import { translate } from '@/i18n/i18n'
+ import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+ import { getVerifiedNativeChatCommands } from '../../../../../../shared/native-chat/input/commands/native-chat-agent-profiles'
+ import type {
+@@ -31,6 +32,7 @@ export function useNativeChatComposerCatalog(
+   const accountUsage = structuredTransport?.accountUsage !== undefined
+   const mcpPanel = structuredTransport?.mcpPanel !== undefined
+   const fork = structuredTransport?.fork !== undefined
++  const voice = structuredTransport?.voice !== undefined
+   const sideChat = structuredTransport?.sideChat !== undefined
+   const sideChatNotReady = structuredTransport?.sideChat?.notReadyReason ?? null
+   const agentCommands = useMemo(() => {
+@@ -45,7 +47,9 @@ export function useNativeChatComposerCatalog(
+         menuAgent
+       }),
+       accountUsage,
+-      fork
++      fork,
++      translate,
++      voice
+     )
+     return sideChat ? withNativeChatSideChatRows(commands, sideChatNotReady) : commands
+   }, [
+@@ -60,7 +64,8 @@ export function useNativeChatComposerCatalog(
+     reported,
+     structured,
+     interactionModeSupported,
+-    mcpPanel
++    mcpPanel,
++    voice
+   ])
+   const sessionSkills = useMemo(
+     () => nativeChatSessionSkills(menuAgent, reported),
+diff --git a/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-resume-command.ts b/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-resume-command.ts
+index 8c08eb4ae..b562c2383 100644
+--- a/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-resume-command.ts
++++ b/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-resume-command.ts
+@@ -1,4 +1,11 @@
+-import { useCallback, useContext, type Dispatch, type RefObject, type SetStateAction } from 'react'
++import {
++  useCallback,
++  useContext,
++  useMemo,
++  type Dispatch,
++  type RefObject,
++  type SetStateAction
++} from 'react'
+ import { translate } from '@/i18n/i18n'
+ import type { Translate } from '@/i18n/use-translate'
+ import { useAppStore } from '@/store/index'
+@@ -25,13 +32,15 @@ import type { NativeChatStructuredComposerTransport } from '@/components/native-
+ const FORK_DRAFT = /^\/fork(?:\s+([\s\S]*))?$/i
+ const FORK_DRAFT_MATCH = /^\s*\/fork(?:\s|$)/i
+ const MCP_DRAFT = /^\/mcp\s*$/i
++const VOICE_DRAFT = /^\/voice\s*$/i
+ 
+-/** Orca’s /resume, /usage and /fork rows in this app’s words. */
++/** Orca’s /resume, /usage, /fork and /voice rows in this app’s words. */
+ export function withNativeChatResumeCommand(
+   commands: readonly SlashCommandSuggestion[],
+   accountUsage = false,
+   fork = false,
+-  t: Translate = translate
++  t: Translate = translate,
++  voice = false
+ ): SlashCommandSuggestion[] {
+   return withNativeChatOrcaCommands(commands, {
+     resume: t('components.native-chat.resumeCommand.description', 'Open Agent Session History'),
+@@ -51,6 +60,9 @@ export function withNativeChatResumeCommand(
+             'Fork this chat from its latest response'
+           )
+         }
++      : {}),
++    ...(voice
++      ? { voice: t('components.native-chat.voice.description', 'Talk to Codex in this chat') }
+       : {})
+   })
+ }
+@@ -74,13 +86,13 @@ export type NativeChatResumeCommand = {
+   ) => (item: TItem) => void
+ }
+ 
+-/** In a structured chat, `/resume [search]` opens its Session History and `/fork` forks it; neither
+- *  reaches the agent. */
++/** In a structured chat, `/resume [search]` opens its Session History, `/fork` forks it and `/voice`
++ *  shows its voice panel; none reaches the agent. */
+ export function useNativeChatResumeCommand(args: {
+   structuredTransport:
+     | Pick<
+         NativeChatStructuredComposerTransport,
+-        'worktreeId' | 'accountUsage' | 'fork' | 'mcpPanel'
++        'worktreeId' | 'accountUsage' | 'fork' | 'mcpPanel' | 'voice'
+       >
+     | undefined
+   agent: AgentType
+@@ -107,6 +119,9 @@ export function useNativeChatResumeCommand(args: {
+   const usage = structuredTransport?.accountUsage
+   const fork = structuredTransport?.fork
+   const mcp = structuredTransport?.mcpPanel
++  const toggleVoice = structuredTransport?.voice?.toggle
++  // Opening the panel leaves the microphone off; only its own button starts a call.
++  const voice = useMemo(() => toggleVoice && { open: toggleVoice }, [toggleVoice])
+   const openPanel = useCallback(
+     (draft: string, panel: { open: () => void } | undefined): void => {
+       const rest = draft.replace(/^\/\S+\s*/, '')
+@@ -211,9 +226,10 @@ export function useNativeChatResumeCommand(args: {
+         (usage !== undefined && /^\/usage\s*$/i.test(draft)) ||
+         // Before goal mode too, so `/mcp` never becomes an objective.
+         (mcp !== undefined && MCP_DRAFT.test(draft)) ||
++        (voice !== undefined && VOICE_DRAFT.test(draft)) ||
+         (fork !== undefined && FORK_DRAFT_MATCH.test(draft))) &&
+       !isPickedSkill(draft),
+-    [fork, isPickedSkill, mcp, structured, usage]
++    [fork, isPickedSkill, mcp, structured, usage, voice]
+   )
+   const consume = useCallback(
+     (draft: string): boolean => {
+@@ -224,6 +240,8 @@ export function useNativeChatResumeCommand(args: {
+         openPanel(draft, usage)
+       } else if (MCP_DRAFT.test(draft)) {
+         openPanel(draft, mcp)
++      } else if (VOICE_DRAFT.test(draft)) {
++        openPanel(draft, voice)
+       } else if (fork && FORK_DRAFT.test(draft.trim())) {
+         runFork(draft)
+       } else {
+@@ -231,7 +249,7 @@ export function useNativeChatResumeCommand(args: {
+       }
+       return true
+     },
+-    [fork, matchesDraft, mcp, open, openPanel, runFork, usage]
++    [fork, matchesDraft, mcp, open, openPanel, runFork, usage, voice]
+   )
+ 
+   const interceptPick = useCallback(
+@@ -244,14 +262,15 @@ export function useNativeChatResumeCommand(args: {
+             item.name !== 'resume' &&
+             !(item.name === 'usage' && usage) &&
+             !(item.name === 'mcp' && mcp) &&
++            !(item.name === 'voice' && voice) &&
+             !(item.name === 'fork' && fork)
+           ) {
+             pick(item)
+             return
+           }
+           clearSkillOrigin()
+-          if (item.name === 'usage' || item.name === 'mcp') {
+-            openPanel(textareaRef.current?.value ?? '', item.name === 'usage' ? usage : mcp)
++          if (item.name === 'usage' || item.name === 'mcp' || item.name === 'voice') {
++            openPanel(textareaRef.current?.value ?? '', { usage, mcp, voice }[item.name])
+             return
+           }
+           if (item.name === 'fork') {
+@@ -266,7 +285,7 @@ export function useNativeChatResumeCommand(args: {
+         }
+         pick(item)
+       },
+-    [autocomplete, clearSkillOrigin, fork, mcp, open, openPanel, runFork, textareaRef, usage]
++    [autocomplete, clearSkillOrigin, fork, mcp, open, openPanel, runFork, textareaRef, usage, voice]
+   )
+ 
+   return { consume, interceptPick, matchesDraft }
+diff --git a/src/renderer/src/components/native-chat/composer/submit/native-chat-structured-composer-transport.ts b/src/renderer/src/components/native-chat/composer/submit/native-chat-structured-composer-transport.ts
+index 0019571c3..3467a614a 100644
+--- a/src/renderer/src/components/native-chat/composer/submit/native-chat-structured-composer-transport.ts
++++ b/src/renderer/src/components/native-chat/composer/submit/native-chat-structured-composer-transport.ts
+@@ -76,6 +76,7 @@ export type NativeChatStructuredComposerTransport = {
+   sideChat?: NativeChatSideChat
+   /** Present only where the host can read this chat's Codex account usage. */
+   accountUsage?: { open: () => void }
++  voice?: { toggle: () => void; expanded: boolean }
+   /** Present only where the host manages this agent's MCP servers; `/mcp` opens Orca's MCP tray. */
+   mcpPanel?: NativeChatMcpTrayState & { agent: string; agentLabel: string }
+   /** Present only where this chat can fork; `run` answers with a notice when it didn't fork. */
+diff --git a/src/renderer/src/components/native-chat/composer/submit/use-native-chat-structured-composer-transport.ts b/src/renderer/src/components/native-chat/composer/submit/use-native-chat-structured-composer-transport.ts
+index 0e0e31a14..cf37c8811 100644
+--- a/src/renderer/src/components/native-chat/composer/submit/use-native-chat-structured-composer-transport.ts
++++ b/src/renderer/src/components/native-chat/composer/submit/use-native-chat-structured-composer-transport.ts
+@@ -92,6 +92,7 @@ export function useNativeChatStructuredComposerTransport(args: {
+   controller: ReturnType<typeof useStructuredAgentSession>
+   /** The session's fork, run by `/fork` and `/btw`. */
+   forks: NativeChatPaneForks
++  voice?: NativeChatStructuredComposerTransport['voice']
+   /** Sends now, restarts a failed start with the message, or refuses while the chat starts. */
+   sendThroughLaunch: (
+     text: string,
+@@ -113,7 +114,7 @@ export function useNativeChatStructuredComposerTransport(args: {
+     args
+   const { setOptionPickerRequest, onError, harnessSwitch } = args
+   const { revealLatest: onSubmitted, captureRevealLatest: captureAdmittedReveal } = args.reveal
+-  const { transportEnabled } = args
++  const { transportEnabled, voice } = args
+   const t = useTranslate()
+   const sendBlockedReason =
+     args.sendBlockedReason ??
+@@ -168,6 +169,7 @@ export function useNativeChatStructuredComposerTransport(args: {
+             }
+           : undefined,
+       mcpPanel,
++      voice,
+       fork: nativeChatForkCommand({ fork, sideChat }, controller.isWorking, props.agent),
+       capturePresentation: controller.capturePresentation,
+       ...(sideChat ? { sideChat } : {}),
+@@ -268,6 +270,7 @@ export function useNativeChatStructuredComposerTransport(args: {
+     acceptsImages,
+     controller,
+     managesMcp,
++    voice,
+     mcpTray,
+     fork,
+     sideChat,
+diff --git a/src/renderer/src/components/native-chat/native-chat-composer-field-props.ts b/src/renderer/src/components/native-chat/native-chat-composer-field-props.ts
+index d56ad4284..4935a4ac4 100644
+--- a/src/renderer/src/components/native-chat/native-chat-composer-field-props.ts
++++ b/src/renderer/src/components/native-chat/native-chat-composer-field-props.ts
+@@ -1,3 +1,4 @@
++import type { NativeChatStructuredComposerTransport } from './composer/submit/native-chat-structured-composer-transport'
+ import type { NativeChatComposerInput } from './composer/editor/native-chat-composer-input'
+ import type { useImeEnterGestureOwnership } from '@/lib/text-input/ime/ime-composition-keyboard-event'
+ import type { ComposerAutocomplete } from '../../../../shared/native-chat/input/composer/native-chat-composer-autocomplete'
+@@ -77,6 +78,7 @@ export type NativeChatComposerFieldProps = {
+   onHoverMentionOption?: (index: number) => void
+   onRemoveImageAttachment: (id: string) => void
+   onAttach: () => void
++  voice?: NativeChatStructuredComposerTransport['voice']
+   onDictationToggle: () => void
+   onDictationHoldStart: () => void
+   onDictationHoldEnd: () => void
+diff --git a/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-stack-fixture.tsx b/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-stack-fixture.tsx
+index 535cae431..2ace04db1 100644
+--- a/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-stack-fixture.tsx
++++ b/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-stack-fixture.tsx
+@@ -137,11 +137,12 @@ const noop = () => {}
+ const ime = { isComposing: () => false, ownsKeyDown: () => false, reset: noop, setComposing: noop }
+ 
+ /** The real message box, so row edges are measured against what a chat draws. */
+-export function RealComposer() {
++export function RealComposer({ voice = false }: { voice?: boolean }) {
+   return (
+     <div data-native-chat-composer-scope="fixture:dock-alignment">
+       <NativeChatComposerField
+         draftScopeKey="fixture:dock-alignment"
++        voice={voice ? { toggle: noop, expanded: false } : undefined}
+         textareaRef={{ current: null }}
+         draft=""
+         disabled={false}
+diff --git a/src/renderer/src/components/native-chat/voice/CodexVoice.tsx b/src/renderer/src/components/native-chat/voice/CodexVoice.tsx
+new file mode 100644
+index 000000000..3e4a50b7d
+--- /dev/null
++++ b/src/renderer/src/components/native-chat/voice/CodexVoice.tsx
+@@ -0,0 +1,225 @@
++import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
++import { Button } from '@/components/ui/button'
++import { useTranslate } from '@/i18n/use-translate'
++import { useAppStoreKey } from '@/store/use-app-store-keys'
++import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
++import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
++import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
++import { connectCodexVoice, type VoiceChat } from './codex-voice-call'
++import type { Bot } from '../../../../../shared/bot-types'
++import type { NativeChatStructuredViewProps } from '../native-chat-view-types'
++import type { NativeChatStructuredComposerTransport } from '../composer/submit/native-chat-structured-composer-transport'
++import type { useStructuredAgentSessionHostExecution } from '../session/status/structured-agent-session-status-hooks'
++
++type Destination = Omit<VoiceChat, 'fence'> & { name: string; fence: number | null }
++
++export function useBotChatVoice(
++  pane: Pick<
++    NativeChatStructuredViewProps,
++    'isVisible' | 'isFocusedGroup' | 'tabId' | 'agent' | 'target' | 'sessionId'
++  >,
++  bot: Bot | undefined | null,
++  execution: ReturnType<typeof useStructuredAgentSessionHostExecution>,
++  fence: number | null
++) {
++  return useCodexVoicePanel(
++    pane.isVisible && pane.isFocusedGroup,
++    pane.tabId,
++    bot && !bot.paused && pane.agent === 'codex' && !execution.stagedTargetSelection
++      ? {
++          name: bot.name,
++          sessionId: pane.sessionId,
++          target: pane.target,
++          fence: execution.stopping ? null : fence
++        }
++      : null
++  )
++}
++
++export function useCodexVoicePanel(front: boolean, view: string, destination: Destination | null) {
++  const key = destination ? JSON.stringify([view, destination.sessionId, destination.target]) : null
++  const [opened, setOpened] = useState<string | null>(null)
++  const visible = front && key !== null && opened === key
++  const close = useCallback(() => setOpened(null), [])
++  useLayoutEffect(() => {
++    if (opened !== null && !visible) {
++      close()
++    }
++  }, [opened, visible, close])
++  const controls = useMemo(
++    () =>
++      key === null
++        ? undefined
++        : {
++            toggle: () => setOpened((shown) => (shown === key ? null : key)),
++            expanded: visible
++          },
++    [key, visible]
++  )
++  const panel = (transport: NativeChatStructuredComposerTransport) => {
++    if (!visible || !destination) {
++      return null
++    }
++    const unavailable =
++      transport.sessionPending || (transport.sendBlockedReason && !transport.sendOut)
++    return (
++      <CodexVoice
++        key={key}
++        {...destination}
++        fence={unavailable ? null : destination.fence}
++        onClose={close}
++      />
++    )
++  }
++  return { controls, panel }
++}
++
++function CodexVoice({
++  name,
++  sessionId,
++  target,
++  fence,
++  onClose
++}: Destination & {
++  onClose: () => void
++}): React.JSX.Element {
++  const t = useTranslate()
++  const blocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.cloudVoice)
++  const dictating = useAppStoreKey(
++    'dictationState',
++    (s) => s === 'starting' || s === 'listening' || s === 'stopping'
++  )
++  const microphone = useAppStoreKey('settings', (s) => s?.voice)
++  const call = useRef<{ controller: AbortController; fence: number | null } | null>(null)
++  const [state, setState] = useState<
++    'ready' | 'preparing' | 'unavailable' | 'connecting' | 'live' | 'error'
++  >('ready')
++  const unavailable = blocked || dictating || fence === null
++
++  useLayoutEffect(() => {
++    const stop = (): void => {
++      call.current?.controller.abort()
++      call.current = null
++    }
++    const hide = (): void => {
++      if (document.hidden) {
++        stop()
++        onClose()
++      }
++    }
++    if (unavailable) {
++      stop()
++      setState('ready')
++    }
++    document.addEventListener('visibilitychange', hide)
++    window.addEventListener('pagehide', stop)
++    return () => {
++      document.removeEventListener('visibilitychange', hide)
++      window.removeEventListener('pagehide', stop)
++      stop()
++    }
++  }, [unavailable, onClose])
++
++  useLayoutEffect(() => {
++    // During wake-up the view can still be catching up to the newly acquired fence.
++    const active = call.current
++    if (active && active.fence !== null && fence !== null && fence > active.fence) {
++      active.controller.abort()
++      call.current = null
++      setState('unavailable')
++    }
++  }, [fence, state])
++
++  const start = async (): Promise<void> => {
++    if (unavailable || document.hidden || call.current) {
++      return
++    }
++    const controller = new AbortController()
++    call.current = { controller, fence: null }
++    setState('preparing')
++    const fail = (): void => {
++      if (!controller.signal.aborted) {
++        controller.abort()
++        call.current = null
++        setState('error')
++      }
++    }
++    try {
++      const ready = await callRuntimeRpc<{ fence: number }>(
++        target,
++        'agentSession.prepareCodexVoice',
++        { sessionId, fence },
++        { signal: controller.signal, abortableLocal: true, timeoutMs: 40_000 }
++      )
++      if (controller.signal.aborted || call.current?.controller !== controller) {
++        return
++      }
++      if (!Number.isSafeInteger(ready.fence) || ready.fence < fence) {
++        throw new Error('Invalid voice session.')
++      }
++      call.current.fence = ready.fence
++      setState('connecting')
++      void connectCodexVoice(
++        { sessionId, target, fence: ready.fence },
++        microphone,
++        controller.signal,
++        () => {
++          if (!controller.signal.aborted) {
++            setState('live')
++          }
++        },
++        fail
++      ).catch(fail)
++    } catch {
++      if (!controller.signal.aborted) {
++        controller.abort()
++        call.current = null
++        setState('unavailable')
++      }
++    }
++  }
++
++  const active = state === 'preparing' || state === 'connecting' || state === 'live'
++  const label = blocked
++    ? t('components.native-chat.voice.blocked', 'Your team has disabled cloud voice.')
++    : dictating
++      ? t('components.native-chat.voice.dictating', 'End dictation first.')
++      : fence === null || state === 'unavailable'
++        ? t(
++            'components.native-chat.voice.offline',
++            'Codex is not ready. Check the chat connection and permissions, then try again.'
++          )
++        : state === 'preparing'
++          ? t('components.native-chat.voice.preparing', 'Getting Codex ready…')
++          : state === 'error'
++            ? t(
++                'components.native-chat.voice.error',
++                'Voice ended. Check your microphone and connection, then try again.'
++              )
++            : state === 'connecting'
++              ? t('components.native-chat.voice.connecting', 'Connecting to Codex…')
++              : state === 'live'
++                ? t('components.native-chat.voice.live', 'Codex voice · Mic on')
++                : t(
++                    'components.native-chat.voice.notice',
++                    'Codex voice sends your audio to OpenAI.'
++                  )
++
++  return (
++    <div className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-2 py-1 text-sm">
++      <span role="status" className="min-w-0 flex-1 break-words">
++        <strong className="font-medium">{name}</strong> · {label}
++      </span>
++      {!active && !unavailable && (
++        <Button type="button" size="sm" onClick={() => void start()}>
++          {t('components.native-chat.voice.start', 'Start voice')}
++        </Button>
++      )}
++      <Button type="button" size="sm" variant={active ? 'outline' : 'ghost'} onClick={onClose}>
++        {active
++          ? t('components.native-chat.voice.end', 'End voice')
++          : t('components.native-chat.voice.close', 'Close')}
++      </Button>
++    </div>
++  )
++}
+diff --git a/src/renderer/src/components/native-chat/voice/CodexVoiceButton.tsx b/src/renderer/src/components/native-chat/voice/CodexVoiceButton.tsx
+new file mode 100644
+index 000000000..ec16099a1
+--- /dev/null
++++ b/src/renderer/src/components/native-chat/voice/CodexVoiceButton.tsx
+@@ -0,0 +1,34 @@
++import { AudioLines } from 'lucide-react'
++import { Button } from '@/components/ui/button'
++import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
++import { useTranslate } from '@/i18n/use-translate'
++import type { NativeChatStructuredComposerTransport } from '../composer/submit/native-chat-structured-composer-transport'
++
++export function CodexVoiceButton({
++  voice
++}: {
++  voice: NonNullable<NativeChatStructuredComposerTransport['voice']>
++}) {
++  const t = useTranslate()
++  const label = t('components.native-chat.voice.description', 'Talk to Codex in this chat')
++  return (
++    <Tooltip>
++      <TooltipTrigger asChild>
++        <Button
++          type="button"
++          variant={voice.expanded ? 'secondary' : 'chat-ghost'}
++          size="icon-sm"
++          className="pointer-coarse:size-11"
++          aria-label={label}
++          aria-expanded={voice.expanded}
++          onClick={voice.toggle}
++        >
++          <AudioLines className="size-4" />
++        </Button>
++      </TooltipTrigger>
++      <TooltipContent side="top" sideOffset={4}>
++        {label}
++      </TooltipContent>
++    </Tooltip>
++  )
++}
+diff --git a/src/renderer/src/components/native-chat/voice/codex-voice-call.ts b/src/renderer/src/components/native-chat/voice/codex-voice-call.ts
+new file mode 100644
+index 000000000..2a6c44c6c
+--- /dev/null
++++ b/src/renderer/src/components/native-chat/voice/codex-voice-call.ts
+@@ -0,0 +1,112 @@
++import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
++import { subscribeRuntimeRpc } from '@/runtime/rpc/subscriptions/runtime-rpc-subscribe'
++import type { VoiceSettings } from '../../../../../shared/speech/speech-types'
++import {
++  buildAudioCaptureConstraints,
++  listVoiceMicrophoneDevices,
++  resolveMicrophoneDevice
++} from '@/components/dictation/microphone-devices'
++
++export type VoiceChat = { target: RuntimeClientTarget; sessionId: string; fence: number }
++
++export async function connectCodexVoice(
++  chat: VoiceChat,
++  microphone: VoiceSettings | undefined,
++  signal: AbortSignal,
++  connected: () => void,
++  fail: () => void
++): Promise<void> {
++  const permission = await window.api.developerPermissions.request({ id: 'microphone' })
++  if (signal.aborted) {
++    return
++  }
++  if (permission.status !== 'granted' && permission.status !== 'unsupported') {
++    throw new Error('Microphone access denied')
++  }
++
++  const devices = microphone?.microphoneDeviceId
++    ? await navigator.mediaDevices.enumerateDevices().then(listVoiceMicrophoneDevices, () => null)
++    : null
++  const input = resolveMicrophoneDevice({
++    devices,
++    preferredDeviceId: microphone?.microphoneDeviceId,
++    preferredDeviceLabel: microphone?.microphoneDeviceLabel
++  })
++  if (signal.aborted) {
++    return
++  }
++  if (input.kind === 'missing') {
++    throw new Error('Selected microphone is unavailable')
++  }
++  const stream = await navigator.mediaDevices.getUserMedia(
++    buildAudioCaptureConstraints(input.deviceId)
++  )
++  const release = (): void => stream.getTracks().forEach((track) => track.stop())
++  if (signal.aborted) {
++    release()
++    return
++  }
++  signal.addEventListener('abort', release, { once: true })
++  const mic = stream.getAudioTracks()[0]
++  if (!mic || mic.readyState === 'ended') {
++    throw new Error('No microphone')
++  }
++  mic.onended = fail
++
++  const peer = new RTCPeerConnection()
++  const audio = new Audio()
++  const timeout = setTimeout(fail, 25000)
++  signal.addEventListener(
++    'abort',
++    () => {
++      clearTimeout(timeout)
++      peer.close()
++      audio.pause()
++      audio.srcObject = null
++    },
++    { once: true }
++  )
++  peer.onconnectionstatechange = () => {
++    if (peer.connectionState === 'connected') {
++      clearTimeout(timeout)
++      connected()
++    } else if (peer.connectionState === 'failed' || peer.connectionState === 'disconnected') {
++      fail()
++    }
++  }
++  peer.ontrack = ({ track }) => {
++    if (!signal.aborted && track.kind === 'audio') {
++      track.onended = fail
++      audio.srcObject = new MediaStream([track])
++      void audio.play().catch(fail)
++    }
++  }
++  peer.addTrack(mic, stream)
++  peer.createDataChannel('oai-events')
++  const offer = await peer.createOffer()
++  await peer.setLocalDescription(offer)
++  if (signal.aborted) {
++    return
++  }
++  const subscription = await subscribeRuntimeRpc(
++    chat.target,
++    'agentSession.codexVoice',
++    { sessionId: chat.sessionId, fence: chat.fence, sdp: offer.sdp },
++    {
++      onEvent: (answer) => {
++        if (typeof answer !== 'string') {
++          fail()
++        } else if (!signal.aborted) {
++          void peer.setRemoteDescription({ type: 'answer', sdp: answer }).catch(fail)
++        }
++      },
++      onClose: fail,
++      onError: fail
++    }
++  )
++  if (signal.aborted) {
++    subscription.unsubscribe()
++  } else {
++    signal.addEventListener('abort', () => subscription.unsubscribe(), { once: true })
++  }
++}
+diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
+index 3f4e58be6..7115939ae 100644
+--- a/src/renderer/src/i18n/locales/en.json
++++ b/src/renderer/src/i18n/locales/en.json
+@@ -24549,6 +24549,20 @@
+       "claudeSignIn": {
+         "signingIn": "Signing in…"
+       },
++      "voice": {
++        "description": "Talk to Codex in this chat",
++        "blocked": "Your team has disabled cloud voice.",
++        "dictating": "End dictation first.",
++        "offline": "Codex is not ready. Check the chat connection and permissions, then try again.",
++        "preparing": "Getting Codex ready…",
++        "error": "Voice ended. Check your microphone and connection, then try again.",
++        "connecting": "Connecting to Codex…",
++        "live": "Codex voice · Mic on",
++        "notice": "Codex voice sends your audio to OpenAI.",
++        "start": "Start voice",
++        "end": "End voice",
++        "close": "Close"
++      },
+       "resumeCommand": {
+         "description": "Open Agent Session History",
+         "argumentHint": "[search]",
+diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
+index c499daf4f..330ad7f6f 100644
+--- a/src/renderer/src/i18n/locales/zh-Hant.json
++++ b/src/renderer/src/i18n/locales/zh-Hant.json
+@@ -24480,6 +24480,20 @@
+       "claudeSignIn": {
+         "signingIn": "正在登入…"
+       },
++      "voice": {
++        "description": "在這個聊天室與 Codex 語音對話",
++        "blocked": "你的團隊已停用雲端語音。",
++        "dictating": "請先結束聽寫。",
++        "offline": "Codex 尚未就緒。請確認聊天連線與權限後再試一次。",
++        "preparing": "正在準備 Codex…",
++        "error": "語音已結束。請檢查麥克風和網路連線後再試一次。",
++        "connecting": "正在連線至 Codex…",
++        "live": "Codex 通話中 · 麥克風已開啟",
++        "notice": "使用 Codex 語音時，音訊會傳送至 OpenAI。",
++        "start": "開始語音",
++        "end": "掛斷",
++        "close": "關閉"
++      },
+       "resumeCommand": {
+         "description": "開啟代理程式工作階段歷史記錄",
+         "argumentHint": "[搜尋]",
+diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
+index 861354a16..4b2896fd2 100644
+--- a/src/renderer/src/i18n/locales/zh.json
++++ b/src/renderer/src/i18n/locales/zh.json
+@@ -23241,6 +23241,20 @@
+       "claudeSignIn": {
+         "signingIn": "正在登录…"
+       },
++      "voice": {
++        "description": "在此聊天中与 Codex 语音对话",
++        "blocked": "你的团队已停用云端语音。",
++        "dictating": "请先结束听写。",
++        "offline": "Codex 尚未就绪。请确认聊天连接和权限后重试。",
++        "preparing": "正在准备 Codex…",
++        "error": "语音已结束。请检查麦克风和网络连接后重试。",
++        "connecting": "正在连接到 Codex…",
++        "live": "Codex 通话中 · 麦克风已开启",
++        "notice": "使用 Codex 语音时，音频会发送至 OpenAI。",
++        "start": "开始语音",
++        "end": "挂断",
++        "close": "关闭"
++      },
+       "hostPermission": {
+         "checkAgain": "重新检查",
+         "checking": "正在检查此主机的聊天权限…",
+diff --git a/src/shared/native-chat/input/commands/native-chat-orca-commands.ts b/src/shared/native-chat/input/commands/native-chat-orca-commands.ts
+index fbf4c26ce..d54af61d8 100644
+--- a/src/shared/native-chat/input/commands/native-chat-orca-commands.ts
++++ b/src/shared/native-chat/input/commands/native-chat-orca-commands.ts
+@@ -1,14 +1,20 @@
+-// Orca's own `/resume`, `/usage` and `/fork` rows, shared by desktop and phone; each client words them.
++// Orca's own `/resume`, `/usage`, `/fork` and `/voice` rows, shared by desktop and phone; each client words them.
+ 
+ import type { SlashCommandSuggestion } from './native-chat-slash-commands'
+ 
+ export const NATIVE_CHAT_RESUME_COMMAND = 'resume'
+ 
+-/** Replace the agent's /resume catalog entry with Orca's, and its /usage and /fork with Orca's
+- *  where this chat runs them (a description is given). */
++/** Replace the agent's /resume catalog entry with Orca's, and its /usage, /fork and /voice with
++ *  Orca's where this chat runs them (a description is given). */
+ export function withNativeChatOrcaCommands(
+   commands: readonly SlashCommandSuggestion[],
+-  copy: { resume: string; resumeArgumentHint?: string; usage?: string; fork?: string }
++  copy: {
++    resume: string
++    resumeArgumentHint?: string
++    usage?: string
++    fork?: string
++    voice?: string
++  }
+ ): SlashCommandSuggestion[] {
+   const resume: SlashCommandSuggestion = {
+     name: NATIVE_CHAT_RESUME_COMMAND,
+@@ -19,7 +25,7 @@ export function withNativeChatOrcaCommands(
+     orcaOwned: true
+   }
+   let rows = [...commands]
+-  for (const name of ['usage', 'fork'] as const) {
++  for (const name of ['usage', 'fork', 'voice'] as const) {
+     const description = copy[name]
+     if (description !== undefined) {
+       rows = [
+diff --git a/src/shared/remote-runtime/control/remote-runtime-shared-control-protocol.ts b/src/shared/remote-runtime/control/remote-runtime-shared-control-protocol.ts
+index 4436c72f9..eb0c7e783 100644
+--- a/src/shared/remote-runtime/control/remote-runtime-shared-control-protocol.ts
++++ b/src/shared/remote-runtime/control/remote-runtime-shared-control-protocol.ts
+@@ -1,5 +1,6 @@
+ import { RemoteRuntimeClientError } from '../remote-runtime-client-error'
+ import { serializeRemoteRuntimePayload } from '../remote-runtime-memory-limits'
++import { buildStreamUnsubscribe } from '../relay/client/relay-stream-unsubscribe'
+ import type { AuthenticatedRuntimeChannel } from './remote-runtime-authenticated-channel'
+ import type {
+   SharedControlConnectionState,
+@@ -48,6 +49,9 @@ export function getCleanupRequest(
+         : subscription.params
+     return { method: 'session.tabs.unsubscribe', params }
+   }
++  if (subscription.method === 'agentSession.codexVoice') {
++    return buildStreamUnsubscribe(subscription.method, subscription.params, subscription.requestId)
++  }
+   if (subscription.method === 'accounts.antigravityLoginSubscribe') {
+     return cleanupBySubscriptionId('accounts.antigravityLoginUnsubscribe', subscription.requestId)
+   }
+diff --git a/src/shared/remote-runtime/control/remote-runtime-shared-control-relayed-stream.test.ts b/src/shared/remote-runtime/control/remote-runtime-shared-control-relayed-stream.test.ts
+index f52f1b9db..985e7a4b6 100644
+--- a/src/shared/remote-runtime/control/remote-runtime-shared-control-relayed-stream.test.ts
++++ b/src/shared/remote-runtime/control/remote-runtime-shared-control-relayed-stream.test.ts
+@@ -3,7 +3,11 @@
+ import { describe, expect, it, vi } from 'vitest'
+ import { RemoteRuntimeSharedControlConnection } from './remote-runtime-shared-control-connection'
+ import { handleSharedControlSubscriptionResponse } from './remote-runtime-shared-control-state'
+-import { replaySharedControlSubscriptions } from '../requests/remote-runtime-shared-control-subscriptions'
++import {
++  closeSharedControlLogicalSubscription,
++  createSharedControlSubscription,
++  replaySharedControlSubscriptions
++} from '../requests/remote-runtime-shared-control-subscriptions'
+ import type { SharedControlLogicalSubscription } from './remote-runtime-shared-control-types'
+ 
+ const pairing = {
+@@ -51,6 +55,31 @@ describe('relayed shared-control streams', () => {
+     expect(resent).toEqual([])
+   })
+ 
++  it('releases the host voice subscription by its frame id on an open shared link', () => {
++    const stream = createSharedControlSubscription({
++      requestId: 'voice-frame',
++      method: 'agentSession.codexVoice',
++      params: { sessionId: 'chat', fence: 1, sdp: 'offer' },
++      retainedParamsBytes: 32,
++      callbacks
++    })
++    stream.sent = true
++    const subscriptions = new Map([[stream.requestId, stream]])
++    const requests: unknown[] = []
++    closeSharedControlLogicalSubscription({
++      subscriptions,
++      subscription: stream,
++      request: (method, params) => requests.push({ method, params })
++    })
++    expect(subscriptions.size).toBe(0)
++    expect(requests).toEqual([
++      {
++        method: 'agentSession.unsubscribe',
++        params: { sessionId: 'chat', subscriptionId: 'voice-frame' }
++      }
++    ])
++  })
++
+   it('notifies onClose when a binary-channel stream ends with an ok:false response', () => {
+     const onResponse = vi.fn()
+     const onClose = vi.fn()
+diff --git a/src/shared/remote-runtime/relay/client/relay-rpc-streams.test.ts b/src/shared/remote-runtime/relay/client/relay-rpc-streams.test.ts
+index 857769399..50f3c8d58 100644
+--- a/src/shared/remote-runtime/relay/client/relay-rpc-streams.test.ts
++++ b/src/shared/remote-runtime/relay/client/relay-rpc-streams.test.ts
+@@ -47,6 +47,25 @@ describe('RelayRpcStreams', () => {
+     expect(a).toHaveLength(1)
+   })
+ 
++  it('releases the voice registration without ending the transcript stream', async () => {
++    const { core, sent } = streams()
++    const text: unknown[] = []
++    core.subscribe('agentSession.subscribe', { sessionId: 's1' }, (r) => text.push(r))
++    const voice = core.subscribe(
++      'agentSession.codexVoice',
++      { sessionId: 's1', fence: 1, sdp: 'offer' },
++      () => {}
++    )
++    await Promise.resolve()
++    voice.release()
++    expect(sent.at(-1)).toMatchObject({
++      method: 'agentSession.unsubscribe',
++      params: { sessionId: 's1', subscriptionId: 'r2' }
++    })
++    expect(core.handleResponse(frame('r1', { type: 'snapshot' }))).toBe(true)
++    expect(text).toEqual([{ type: 'snapshot' }])
++  })
++
+   it('ends every stream with an error frame when the link closes', async () => {
+     const { core } = streams()
+     const seen: unknown[] = []
+diff --git a/src/shared/remote-runtime/relay/client/relay-stream-unsubscribe.ts b/src/shared/remote-runtime/relay/client/relay-stream-unsubscribe.ts
+index 15760b09c..d2fabc547 100644
+--- a/src/shared/remote-runtime/relay/client/relay-stream-unsubscribe.ts
++++ b/src/shared/remote-runtime/relay/client/relay-stream-unsubscribe.ts
+@@ -44,7 +44,7 @@ export function buildStreamUnsubscribe(
+         }
+       : null
+   }
+-  if (method === 'agentSession.subscribe') {
++  if (method === 'agentSession.subscribe' || method === 'agentSession.codexVoice') {
+     const sessionId = (params as { sessionId?: unknown }).sessionId
+     // The host keys each transcript stream by its frame id; without it every stream of the
+     // session on this socket would end.
+diff --git a/src/shared/rpc-contract/rpc-params-catalog.generated.ts b/src/shared/rpc-contract/rpc-params-catalog.generated.ts
+index 6f088167a..b1922548a 100644
+--- a/src/shared/rpc-contract/rpc-params-catalog.generated.ts
++++ b/src/shared/rpc-contract/rpc-params-catalog.generated.ts
+@@ -1115,6 +1115,7 @@ import {
+   AgentsParams,
+   AvailabilityParams,
+   BackgroundCommandParams,
++  CodexVoiceParams,
+   CommandsParams,
+   ConversationCommandParams,
+   FindParams,
+@@ -1123,6 +1124,7 @@ import {
+   HoldParams,
+   ItemParams,
+   ModelCatalogParams,
++  PrepareCodexVoiceParams,
+   RestartLaunchSettledParams,
+   RestartResumableParams,
+   RestartResumeParams,
+@@ -1400,6 +1402,7 @@ export const RPC_PARAMS_BY_METHOD = {
+   'agentSession.cancel': CancelParams,
+   'agentSession.cancelUsageLimitContinue': CancelUsageLimitContinueParams,
+   'agentSession.close': OptionsParams,
++  'agentSession.codexVoice': CodexVoiceParams,
+   'agentSession.commands': CommandsParams,
+   'agentSession.continuationContext': ContinuationContextParams,
+   'agentSession.continueInterrupted': ContinueInterruptedParams,
+@@ -1424,6 +1427,7 @@ export const RPC_PARAMS_BY_METHOD = {
+   'agentSession.mcpAppSetModelContext': AgentSessionMcpAppModelContextParams,
+   'agentSession.modelCatalog': ModelCatalogParams,
+   'agentSession.options': OptionsParams,
++  'agentSession.prepareCodexVoice': PrepareCodexVoiceParams,
+   'agentSession.queuedMessageDelete': QueuedMessageActionParams,
+   'agentSession.queuedMessageEditHold': QueuedMessageEditHoldParams,
+   'agentSession.queuedMessageMove': QueuedMessageMoveParams,
+diff --git a/src/shared/rpc-contract/structured-agent-session/structured-agent-session-params.ts b/src/shared/rpc-contract/structured-agent-session/structured-agent-session-params.ts
+index dd50d7e42..5b5928517 100644
+--- a/src/shared/rpc-contract/structured-agent-session/structured-agent-session-params.ts
++++ b/src/shared/rpc-contract/structured-agent-session/structured-agent-session-params.ts
+@@ -41,6 +41,22 @@ export {
+ /** One relaunch cannot offer more chats than a profile plausibly holds. */
+ export const MAX_RESTART_RESUME_SESSIONS = 512
+ 
++export const PrepareCodexVoiceParams = lazyZodSchema(() =>
++  z.strictObject({
++    sessionId: SessionId,
++    fence: z.number().int().nonnegative()
++  })
++)
++
++export const CodexVoiceParams = lazyZodSchema(() =>
++  PrepareCodexVoiceParams.extend({
++    sdp: z
++      .string()
++      .min(1)
++      .max(64 * 1024)
++  })
++)
++
+ export const CommandsParams = lazyZodSchema(() =>
+   OptionsParams.extend({ pickedAgent: PickedAgent.optional() }).strict()
+ )
 -- 
 2.50.1 (Apple Git-155)
 
