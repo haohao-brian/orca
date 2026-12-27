@@ -22,6 +22,7 @@ import {
 // Dev-only: everything drawn around the message box, every neighbour on, in main's order.
 // Read composer/AGENTS.md before changing the composer or anything above or below it.
 type Scene = {
+  voice?: boolean
   /** The worker island's list open instead of its folded pill. */
   open?: boolean
   /** A question card stands in for the composer, as a chat's does. */
@@ -152,6 +153,7 @@ async function showJumpToLatest(frame: HTMLElement): Promise<void> {
 function scene(
   width: number,
   {
+    voice = false,
     open = false,
     question = false,
     bare = false,
@@ -195,7 +197,7 @@ function scene(
                   hosted: true,
                   dockTranscript: true,
                   promptReplacesComposer: true,
-                  composer: <RealComposer />,
+                  composer: <RealComposer voice={voice} />,
                   promptCard: prompt ? <PromptCard kind={prompt} /> : undefined
                 }
               )}
@@ -211,6 +213,9 @@ function scene(
   })
 }
 
+export const voice320 = scene(320, { usage: limitHit, voice: true })
+export const voice390 = scene(390, { usage: limitHit, voice: true })
+export const voice720 = scene(720, { usage: limitHit, voice: true })
 export const limit320 = scene(320, { usage: limitHit })
 export const limit390 = scene(390, { usage: limitHit })
 export const limit720 = scene(720, { usage: limitHit })

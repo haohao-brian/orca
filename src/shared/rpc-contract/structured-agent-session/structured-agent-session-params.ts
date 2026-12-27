@@ -40,6 +40,22 @@ export {
 /** One relaunch cannot offer more chats than a profile plausibly holds. */
 export const MAX_RESTART_RESUME_SESSIONS = 512
 
+export const PrepareCodexVoiceParams = lazyZodSchema(() =>
+  z.strictObject({
+    sessionId: SessionId,
+    fence: z.number().int().nonnegative()
+  })
+)
+
+export const CodexVoiceParams = lazyZodSchema(() =>
+  PrepareCodexVoiceParams.extend({
+    sdp: z
+      .string()
+      .min(1)
+      .max(64 * 1024)
+  })
+)
+
 export const CommandsParams = lazyZodSchema(() =>
   OptionsParams.extend({ pickedAgent: PickedAgent.optional() }).strict()
 )

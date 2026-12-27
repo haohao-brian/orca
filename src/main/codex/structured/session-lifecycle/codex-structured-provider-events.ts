@@ -5,6 +5,7 @@ import * as codexRewind from '../threads/codex-structured-rewind'
 import { noteCodexAnswerWriting } from '../turns/codex-answer-writing'
 import type { CodexSession, CodexStructuredSessionEvent } from './codex-structured-session-state'
 import { readCodexThreadId } from '../../app-server/codex-structured-thread-facts'
+import { routeCodexVoice } from '../threads/codex-voice'
 
 type EmitCodexEvent = (
   session: CodexSession,
@@ -21,6 +22,11 @@ export function translateCodexNotification(input: {
   emit: EmitCodexEvent
 }): CodexJournalTranslationAdmission {
   const { sessionId, session, method, params, observedAt, dispatchSequenceAtReceipt } = input
+  // Signaling and realtime transcripts are private to this call, not journal turns.
+  if (method.startsWith('thread/realtime/')) {
+    routeCodexVoice(session, method, params)
+    return { accepted: true }
+  }
   codexRewind.observeCodexRewindActivity(session, method, params)
   session.turnOpenWaits.observe(session.threadId, method, params)
   return deliverCodexNotification(

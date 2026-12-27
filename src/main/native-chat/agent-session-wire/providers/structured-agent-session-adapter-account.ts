@@ -24,7 +24,19 @@ export type StructuredAgentSessionAdapterAccount = {
   forgetAtRestHistory?(sessionId: string): void
 }
 
-/** How a provider stops, changes the permission mode of, and names the account of its children. */
+type StructuredAgentSessionAdapterVoice = {
+  /** WebRTC signaling only. A null answer ends the stream. */
+  openVoice?(
+    sessionId: string,
+    fence: number,
+    sdp: string,
+    emit: (answer: string | null) => void
+  ): () => void
+  hasActiveVoice?(sessionId: string): boolean
+}
+
+/** Operations tied to a provider child and its current account. */
 export type StructuredAgentSessionAdapterControls = StructuredAgentSessionAdapterStop &
+  StructuredAgentSessionAdapterVoice &
   StructuredAgentSessionAdapterPermission &
   StructuredAgentSessionAdapterAccount

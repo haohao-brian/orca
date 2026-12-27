@@ -10,6 +10,7 @@ import { stopCodexDedicatedSubtree } from '../../app-server/shared-servers/codex
 import { closeProcessRegistry } from '@orca/process-host/close-process-registry'
 import {
   cancelCodexAcquisitionAttempt,
+  type CodexAcquisitionAttempt,
   type CodexAcquisitionRegistry,
   type CodexSession,
   type CodexStructuredSessionEvent
@@ -17,6 +18,17 @@ import {
 import type { StructuredAgentSessionEndedEvent } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import type { StructuredAgentSessionLogger } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
 import { providerOutcomeLost } from '../../../provider-process/provider-process-exit-status'
+
+export function onConnectionClose(
+  attempt: CodexAcquisitionAttempt,
+  session: CodexSession | undefined,
+  error: Error
+): void {
+  attempt.historyCatchUp?.abort(error)
+  if (session && session.connection === attempt.window.connection) {
+    session.voice?.close()
+  }
+}
 
 export function handleCodexSessionExit(input: {
   sessions: Map<string, CodexSession>
@@ -83,6 +95,7 @@ export function handleCodexSessionExit(input: {
     })
   }
   session.ended = true
+  session.voice?.close()
   settleCodexRequestEndWaiters(session)
   // Journal recovery settles sends that can no longer receive a provider echo.
   session.dispatchEchoes.clear()

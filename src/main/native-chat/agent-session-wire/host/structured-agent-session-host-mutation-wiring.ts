@@ -1,4 +1,5 @@
 import { rebindKeptStructuredAgentSessionAgent } from '../startup/structured-agent-session-kept-agent'
+import { structuredAgentSessionVoice } from '../operations/structured-agent-session-voice'
 import {
   cancelStructuredAgentSessionTurn,
   respondToStructuredAgentSessionPrompt,
@@ -132,6 +133,7 @@ export function structuredAgentSessionMutationDelegates(
   attachContext: () => StructuredAgentSessionAttachContext
 ) {
   return {
+    voice: structuredAgentSessionVoice(context),
     cancel: (
       caller: StructuredAgentSessionCaller,
       params: Parameters<typeof cancelStructuredAgentSessionTurn>[2],

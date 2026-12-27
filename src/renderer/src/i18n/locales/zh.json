@@ -23232,6 +23232,20 @@
       "claudeSignIn": {
         "signingIn": "正在登录…"
       },
+      "voice": {
+        "description": "在此聊天中与 Codex 语音对话",
+        "blocked": "你的团队已停用云端语音。",
+        "dictating": "请先结束听写。",
+        "offline": "Codex 尚未就绪。请确认聊天连接和权限后重试。",
+        "preparing": "正在准备 Codex…",
+        "error": "语音已结束。请检查麦克风和网络连接后重试。",
+        "connecting": "正在连接到 Codex…",
+        "live": "Codex 通话中 · 麦克风已开启",
+        "notice": "使用 Codex 语音时，音频会发送至 OpenAI。",
+        "start": "开始语音",
+        "end": "挂断",
+        "close": "关闭"
+      },
       "hostPermission": {
         "checkAgain": "重新检查",
         "checking": "正在检查此主机的聊天权限…",

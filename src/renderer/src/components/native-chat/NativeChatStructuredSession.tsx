@@ -1,4 +1,5 @@
 import { useContext } from 'react'
+import { useBotChatVoice } from './voice/CodexVoice'
 import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
 import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
 import { NativeChatPairedServerAskStack } from './paired-server-asks/NativeChatPairedServerAskStack'
@@ -65,14 +66,8 @@ import { useNativeChatHostSendGate } from '@/components/native-chat/host-access/
 import { useStructuredAgentSessionStartFailureFacts } from '@/components/native-chat/messages/notices/use-structured-agent-session-start-failure-facts'
 import { pendingPromptsAllUnanswerableHere } from '../../../../shared/agent-session/requests/prompts/agent-session-approval-subject'
 import { NativeChatHostSetupContext } from '@/components/native-chat/host-access/native-chat-host-setup'
-import {
-  NativeChatWorkerChipHost,
-  NativeChatWorkerChipSlot
-} from './tools/tasks/dock/worker-chip-slot'
-import {
-  NativeChatWorkerApprovalTimeline,
-  nativeChatWorkerApprovalParty
-} from './worker-approvals/NativeChatWorkerApprovals'
+import * as workerChip from './tools/tasks/dock/worker-chip-slot'
+import * as workerApproval from './worker-approvals/NativeChatWorkerApprovals'
 
 export function NativeChatStructuredSession(props: Omit<NativeChatStructuredViewProps, 'mode'>) {
   const { ownerWorktreeId, turnBot, bot: chatBot } = useBotChatOwner(props)
@@ -193,7 +188,9 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   )
   useVisibleChatHostAgents(props.target, props.isVisible, props.sessionId)
   const forks = useNativeChatPaneFork(activeProps, controller, ownerWorktreeId)
+  const voice = useBotChatVoice(activeProps, chatBot, hostExecution, controller.fence)
   const transport = useNativeChatStructuredComposerTransport({
+    voice: voice.controls,
     props: activeProps,
     controller,
     forks,
@@ -267,8 +264,9 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               handOff
             )}
             <NativeChatWorkerAutoCloseBanner pane={activeProps} />
+            {voice.panel(transport)}
             <NativeChatDockTranscript>
-              <NativeChatWorkerChipHost chip={subagents.chip}>
+              <workerChip.NativeChatWorkerChipHost chip={subagents.chip}>
                 <NativeChatContextClearFade
                   clearing={controller.contextClear.clearing && viewState.kind !== 'error'}
                   overlay={
@@ -293,8 +291,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                       <NativeChatOrcaStopContext.Provider value={continuation.view}>
                         <NativeChatHostSetupContext.Provider value={setup}>
                           <BotChatSwitchScopeContext.Provider value={switchScope}>
-                            <NativeChatWorkerApprovalTimeline
-                              party={nativeChatWorkerApprovalParty(activeProps)}
+                            <workerApproval.NativeChatWorkerApprovalTimeline
+                              party={workerApproval.nativeChatWorkerApprovalParty(activeProps)}
                               target={props.target}
                             >
                               {(timedRows) => (
@@ -325,17 +323,17 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                                   deliveryNotices={deliveryNotices}
                                   {...{ turnBot, botHome: bot.kickoff, timedRows, transport }}
                                   workflowAgents={subagents.workflowAgents}
-                                  workerChip={<NativeChatWorkerChipSlot />}
+                                  workerChip={<workerChip.NativeChatWorkerChipSlot />}
                                 />
                               )}
-                            </NativeChatWorkerApprovalTimeline>
+                            </workerApproval.NativeChatWorkerApprovalTimeline>
                           </BotChatSwitchScopeContext.Provider>
                         </NativeChatHostSetupContext.Provider>
                       </NativeChatOrcaStopContext.Provider>
                     </NativeChatRowActionsProvider>
                   )}
                 </NativeChatContextClearFade>
-              </NativeChatWorkerChipHost>
+              </workerChip.NativeChatWorkerChipHost>
             </NativeChatDockTranscript>
             <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
               {subagents.dock}

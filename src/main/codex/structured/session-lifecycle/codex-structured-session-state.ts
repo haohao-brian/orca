@@ -19,10 +19,8 @@ import type {
 } from '../launch/codex-launched-cli-freshness'
 import { createCodexAcquisitionAttempt } from '../acquisition/codex-structured-acquisition-lifecycle'
 import { AgentSessionStartEndings } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-start-failure'
-import {
-  createCodexTurnOpenWaits,
-  type CodexTurnOpenWaits
-} from '../turns/codex-structured-turn-open-wait'
+import * as turns from '../turns/codex-structured-turn-open-wait'
+import type { CodexVoiceState } from '../threads/codex-voice'
 import type { CodexDispatchEchoes } from '../turns/codex-structured-dispatch-echo'
 import type { AgentChildWorkEvidence } from '../../../../shared/agent-status/child-work/agent-status-child-work-evidence'
 import type { CodexBackgroundTaskTracker } from '../background-work/codex-background-task-tracker'
@@ -170,6 +168,7 @@ export type CodexSession = Pick<CodexBotLaunchOptions, 'readOnly' | 'ephemeral'>
   backgroundCompactionApplied?: boolean
   connection: CodexAppServerConnection
   ended: boolean
+  voice?: CodexVoiceState
   /** First observed child exit survives rejected settlement admission. */
   exitObservedAt?: number
   /** Preserve the initiating close's cause and reason through later exit reports. */
@@ -195,7 +194,7 @@ export type CodexSession = Pick<CodexBotLaunchOptions, 'readOnly' | 'ephemeral'>
   abortedTurnIds?: Set<string>
   /** The open turn's latest item is the model's answer, which a steer would cut off. */
   writingAnswer?: boolean
-  turnOpenWaits: CodexTurnOpenWaits
+  turnOpenWaits: turns.CodexTurnOpenWaits
   dispatchPending?: boolean
   prompts: CodexAcquisitionWindow['prompts']
   options: Map<string, string>
@@ -239,7 +238,7 @@ export function codexSessionLifecycle(
     ended: false,
     fence,
     acquisitionGeneration,
-    turnOpenWaits: createCodexTurnOpenWaits(),
+    turnOpenWaits: turns.createCodexTurnOpenWaits(),
     ...(auth ? { auth } : {})
   }
 }

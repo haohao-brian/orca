@@ -4,28 +4,17 @@ import type { AgentSessionJournalIdentity } from '../../../../shared/agent-sessi
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter as Adapter } from './structured-agent-session-adapter'
 import type { StructuredAgentSessionAcquisitionReceipt } from '../startup/structured-agent-session-startup-attempt-contract'
-import type {
-  StructuredAgentRegistration,
-  StructuredAgentRegistry
-} from './structured-agent-registry'
+import type * as Registry from './structured-agent-registry'
 
-import {
-  acknowledgeSessionRouteRelease,
-  acquireSessionRoute,
-  releaseSessionRoute,
-  routeInterruptTurn,
-  routeSupportsTurnInterrupt,
-  stopSessionRoute,
-  type SessionRoute
-} from './structured-agent-session-acquisition-route'
+import * as routeOps from './structured-agent-session-acquisition-route'
 
 export class StructuredAgentSessionAdapterRouter implements Adapter {
-  private readonly routes = new Map<string, SessionRoute>()
+  private readonly routes = new Map<string, routeOps.SessionRoute>()
   private allAdaptersClosed = false
   private closePromise: Promise<void> | null = null
 
   constructor(
-    private readonly agents: StructuredAgentRegistry,
+    private readonly agents: Registry.StructuredAgentRegistry,
     private readonly closeAdapters: () => Promise<void>
   ) {}
 
@@ -40,12 +29,12 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     if (this.allAdaptersClosed) {
       throw new Error('structured session adapter router is closed')
     }
-    const registration = this.requireAgent(input.identity)
-    return acquireSessionRoute(input, registration, this.routes, () => this.allAdaptersClosed)
+    const agent = this.requireAgent(input.identity)
+    return routeOps.acquireSessionRoute(input, agent, this.routes, () => this.allAdaptersClosed)
   }
 
   async releaseAcquisition(input: { sessionId: string }): Promise<boolean> {
-    return releaseSessionRoute(input, this.routes, () => this.adapters())
+    return routeOps.releaseSessionRoute(input, this.routes, () => this.adapters())
   }
 
   open: Adapter['open'] = (input) => this.owner(input.sessionId).open(input)
@@ -140,9 +129,9 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   cancelTurn: Adapter['cancelTurn'] = (input) => this.owner(input.sessionId).cancelTurn(input)
   supportsTurnInterrupt: NonNullable<Adapter['supportsTurnInterrupt']> = (id, agent) =>
-    routeSupportsTurnInterrupt(this.capabilityOwner(id, agent)?.adapter, id, agent)
+    routeOps.routeSupportsTurnInterrupt(this.capabilityOwner(id, agent)?.adapter, id, agent)
   interruptTurn: NonNullable<Adapter['interruptTurn']> = (input) =>
-    routeInterruptTurn(this.liveOwnerOrNull(input.sessionId), input)
+    routeOps.routeInterruptTurn(this.liveOwnerOrNull(input.sessionId), input)
 
   changeThreadGoal: NonNullable<Adapter['changeThreadGoal']> = (input) =>
     this.owner(input.sessionId).changeThreadGoal?.(input) ??
@@ -157,6 +146,9 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
   private live = (id: string) => this.liveOwnerOrNull(id)
   holdsDispatch = (id: string) => this.live(id)?.holdsDispatch?.(id) ?? false
   confirmIdle = (id: string) => this.live(id)?.confirmIdle?.(id)
+  hasActiveVoice = (id: string) => this.live(id)?.hasActiveVoice?.(id) === true
+  openVoice: NonNullable<Adapter['openVoice']> = (id, fence, sdp, emit) =>
+    routeOps.openSessionVoice(this.owner(id), id, fence, sdp, emit)
   reconcileStaleChildWork = (id: string) => !!this.live(id)?.reconcileStaleChildWork?.(id)
   relayOpenWork = (id: string, run: boolean) => this.live(id)?.relayOpenWork?.(id, run) ?? null
   liveTurnId = (id: string) => this.live(id)?.liveTurnId?.(id)
@@ -290,7 +282,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     if (route.state === 'acquiring') {
       return this.releaseAcquisition({ sessionId })
     }
-    return stopSessionRoute(route, () => stop(route.registration.adapter))
+    return routeOps.stopSessionRoute(route, () => stop(route.registration.adapter))
   }
 
   hasOwnedAcquisition = (sessionId: string): boolean => {
@@ -332,10 +324,10 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   /** Retain stop receipts until durable ownership is released. */
   acknowledgeSessionRelease = (
-    sessionId: string,
-    acquisition?: StructuredAgentSessionAcquisitionReceipt
+    id: string,
+    receipt?: StructuredAgentSessionAcquisitionReceipt
   ): void =>
-    acknowledgeSessionRouteRelease(this.routes, this.stoppedAcquisition, sessionId, acquisition)
+    routeOps.acknowledgeSessionRouteRelease(this.routes, this.stoppedAcquisition, id, receipt)
 
   private owner(sessionId: string): Adapter {
     const adapter = this.liveOwnerOrNull(sessionId)
@@ -345,8 +337,8 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
     return adapter
   }
 
-  private capabilityOwner(sessionId: string, agent?: string): StructuredAgentRegistration | null {
-    const route = this.routes.get(sessionId)
+  private capabilityOwner(id: string, agent?: string): Registry.StructuredAgentRegistration | null {
+    const route = this.routes.get(id)
     const live = route?.state === 'live' ? route.registration : null
     return live ?? (agent ? this.agents.registration(agent) : null)
   }
@@ -358,7 +350,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   private requireAgent(
     identity: Pick<AgentSessionJournalIdentity, 'agent'>
-  ): StructuredAgentRegistration {
+  ): Registry.StructuredAgentRegistration {
     const registration = this.agents.registration(identity.agent)
     if (!registration) {
       throw new Error(`structured sessions do not support ${identity.agent}`)

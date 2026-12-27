@@ -156,6 +156,16 @@ export function routeInterruptTurn(
   )
 }
 
+export function openSessionVoice(
+  adapter: StructuredAgentSessionAdapter,
+  ...args: Parameters<NonNullable<StructuredAgentSessionAdapter['openVoice']>>
+): () => void {
+  if (!adapter.openVoice) {
+    throw new Error('The current agent does not support voice.')
+  }
+  return adapter.openVoice(...args)
+}
+
 export function acknowledgeSessionRouteRelease(
   routes: Map<string, SessionRoute>,
   stoppedAcquisition: (sessionId: string) => StructuredAgentSessionAcquisitionReceipt | undefined,

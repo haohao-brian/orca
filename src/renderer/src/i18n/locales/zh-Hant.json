@@ -24461,6 +24461,20 @@
       "claudeSignIn": {
         "signingIn": "正在登入…"
       },
+      "voice": {
+        "description": "在這個聊天室與 Codex 語音對話",
+        "blocked": "你的團隊已停用雲端語音。",
+        "dictating": "請先結束聽寫。",
+        "offline": "Codex 尚未就緒。請確認聊天連線與權限後再試一次。",
+        "preparing": "正在準備 Codex…",
+        "error": "語音已結束。請檢查麥克風和網路連線後再試一次。",
+        "connecting": "正在連線至 Codex…",
+        "live": "Codex 通話中 · 麥克風已開啟",
+        "notice": "使用 Codex 語音時，音訊會傳送至 OpenAI。",
+        "start": "開始語音",
+        "end": "掛斷",
+        "close": "關閉"
+      },
       "resumeCommand": {
         "description": "開啟代理程式工作階段歷史記錄",
         "argumentHint": "[搜尋]",

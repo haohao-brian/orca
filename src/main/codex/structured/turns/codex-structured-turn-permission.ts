@@ -136,6 +136,19 @@ export function codexRunningPermissionMode(
   }
 }
 
+// Codex applies a changed mode at the next turn. A call must not retain the previous one.
+export function stopVoiceOnPermissionChange(
+  sessions: ReadonlyMap<string, CodexSession>
+): NonNullable<StructuredAgentSessionAdapter['applyPermissionMode']> {
+  const running = codexRunningPermissionMode(sessions)
+  return async ({ sessionId, fence, mode }) => {
+    const session = sessions.get(sessionId)
+    if (session?.fence === fence && running(sessionId) !== mode) {
+      session.voice?.stop()
+    }
+  }
+}
+
 export function codexNativeResumeRequirement(
   sessions: ReadonlyMap<string, CodexSession>
 ): NonNullable<StructuredAgentSessionAdapter['permissionModeRequiresAcquisition']> {
@@ -158,10 +171,11 @@ export function createCodexPermissionTransition(
     if (!session || session.ended || session.fence !== input.fence) {
       return false
     }
-    if (
-      (session.permissions?.appliedMode ?? session.permissions?.acquiredMode) === input.mode ||
-      codexStopTarget(session) === null
-    ) {
+    if ((session.permissions?.appliedMode ?? session.permissions?.acquiredMode) === input.mode) {
+      return true
+    }
+    session.voice?.stop()
+    if (codexStopTarget(session) === null) {
       return true
     }
     const stoppedAt = Date.now()

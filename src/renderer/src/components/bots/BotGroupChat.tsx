@@ -107,14 +107,13 @@ export function BotGroupChat({
   const unaskedOwnerIds = useMemo(() => unaskedOwnerPostIds(loaded), [loaded])
   const readers = useBotGroupReaders(group, bots, messages)
   const roomScope = `${BOT_GROUP_DRAFT_SCOPE_PREFIX}${roomId}`
-  const { room, mentionNames, recipientId, localBots } = useBotGroupComposerRoom(
+  const { room, mentionNames, chosenId, chosen, voice, localBots } = useBotGroupComposerRoom(
     roomScope,
     group,
     bots,
+    { sessions, isVisible, isFocusedGroup, tabId },
     (group) => apply({ kind: 'group', group: botGroupRoom(group, threadId) })
   )
-  const chosenId = group?.members.find((member) => member.botId === recipientId)?.sessionId
-  const chosen = chosenId ? sessions.get(chosenId) : undefined
   const composerRef = useRef<NativeChatComposerHandle>(null)
   const working =
     group?.members.some((member) => sessions.get(member.sessionId)?.isWorking) ?? false
@@ -251,6 +250,7 @@ export function BotGroupChat({
       group,
       bots: localBots,
       chosen,
+      voice: voice.controls,
       onSent,
       onError: setError,
       onSubmitted: jumpToLatest
@@ -274,6 +274,7 @@ export function BotGroupChat({
         {group && roomName && !surface.find.isOpen && (messages.length > 0 || pendingRow) ? (
           <BotGroupChatHeader group={group} title={roomName} />
         ) : null}
+        {voice.panel(transport)}
         <NativeChatDockTranscript>
           <NativeChatMentionNamesContext.Provider value={mentionNames}>
             <NativeChatTranscriptViewport

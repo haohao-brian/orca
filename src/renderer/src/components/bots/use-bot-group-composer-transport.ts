@@ -47,6 +47,7 @@ export function useBotGroupComposerTransport(props: {
   /** The room's members on its host, whom a quoted reply addresses. */
   bots: readonly Bot[]
   chosen: BotGroupSession | undefined
+  voice?: NativeChatStructuredComposerTransport['voice']
   onSent: (message: BotGroupMessage) => void
   onError: (error: string | null) => void
   onSubmitted?: () => void
@@ -187,6 +188,7 @@ export function useBotGroupComposerTransport(props: {
       : null)
 
   const transport: NativeChatStructuredComposerTransport = {
+    voice: props.voice,
     runtime: runtimeEnvironmentId ? 'remote' : 'local',
     sessionId: uploadSessionId ?? `${BOT_GROUP_DRAFT_SCOPE_PREFIX}${roomId}`,
     runtimeEnvironmentId,

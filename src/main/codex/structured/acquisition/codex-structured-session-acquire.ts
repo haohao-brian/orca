@@ -158,7 +158,7 @@ export async function acquireCodexStructuredSession(input: {
             Buffer.byteLength(JSON.stringify(payload ?? null), 'utf8')
           ),
         onSpawned: spawnIdentity.onSpawned,
-        onClose: (error) => attempt.historyCatchUp?.abort(error),
+        onClose: (error) => sessionClose.onConnectionClose(attempt, sessions.get(sessionId), error),
         onExit: (error, exit) => {
           attempt.historyCatchUp?.abort()
           acquisition.appliedSettings.end()

@@ -23,17 +23,27 @@ import { subscribeToNativeChatComposerDraft } from '../native-chat/drafts/native
 import { readNativeChatDraftCache } from '../native-chat/drafts/native-chat-draft-views'
 import { BotAvatar } from './avatars/BotAvatar'
 import { BotGroupReplyPicker } from './BotGroupReplyPicker'
+import type { BotGroupSession } from './BotGroupSessionReader'
+import { useCodexVoicePanel } from '../native-chat/voice/CodexVoice'
 
 /** The group composer's room: `@` lists members, and who would answer the current draft. */
 export function useBotGroupComposerRoom(
   draftScope: string,
   group: BotGroup | undefined,
   bots: readonly Bot[],
+  view: {
+    sessions: ReadonlyMap<string, BotGroupSession>
+    isVisible: boolean
+    isFocusedGroup: boolean
+    tabId: string
+  },
   onGroupChange: (group: BotGroup) => void
 ): {
   room: NativeChatComposerRoom | undefined
   mentionNames: string[]
-  recipientId: string | null
+  chosenId: string | undefined
+  chosen: BotGroupSession | undefined
+  voice: ReturnType<typeof useCodexVoicePanel>
   localBots: readonly Bot[]
 } {
   const t = useTranslate()
@@ -115,7 +125,22 @@ export function useBotGroupComposerRoom(
       },
     [changeGroup, group, localBots, memberBots, sentDraft, t]
   )
-  return { room, mentionNames, recipientId, localBots }
+  const chosenId = group?.members.find((member) => member.botId === recipientId)?.sessionId
+  const chosen = chosenId ? view.sessions.get(chosenId) : undefined
+  const recipient = localBots.find((bot) => bot.id === recipientId)
+  const voice = useCodexVoicePanel(
+    view.isVisible && view.isFocusedGroup,
+    JSON.stringify([view.tabId, draftScope]),
+    group && chosenId && chosen?.agent === 'codex' && recipient && !recipient.paused
+      ? {
+          name: recipient.name,
+          target: botTarget(group),
+          sessionId: chosenId,
+          fence: chosen.voiceBlocked || chosen.sendsHeld ? null : chosen.fence
+        }
+      : null
+  )
+  return { room, mentionNames, chosenId, chosen, voice, localBots }
 }
 
 const NO_NOTICES: readonly NativeChatComposerNotice[] = []

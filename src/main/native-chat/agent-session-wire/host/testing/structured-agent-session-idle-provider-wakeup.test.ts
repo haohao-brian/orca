@@ -8,6 +8,60 @@ import {
 import { createQueuedMessageTestRig } from './structured-agent-session-queued-message-rig.test-fixture'
 import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'
 
+it('wakes the same conversation for voice and rejects a stale call without inventing a turn', async () => {
+  let talking = false
+  let permission: 'ask' | 'full-access' = 'ask'
+  const rig = await createQueuedMessageTestRig({
+    restartable: true,
+    wrapAdapter: (provider) => ({
+      ...provider,
+      runningPermissionMode: () => permission,
+      hasActiveVoice: () => talking,
+      openVoice: () => {
+        talking = true
+        return () => {
+          talking = false
+        }
+      }
+    })
+  })
+  try {
+    const { host, store } = rig
+    const voice = host.mutations.voice
+    await eventually(() =>
+      expect(host.collaboratorsForTests().sessions.get(SESSION)?.child?.phase).toBe('ready')
+    )
+    const fence = () => store.getRecord(SESSION)!.lease.runtimeFence
+    await store.replaceSessionOptions({
+      sessionId: SESSION,
+      fence: fence(),
+      permissionMode: 'ask',
+      now: NOW
+    })
+    const target = () => ({ sessionId: SESSION, fence: fence(), assertAccess: () => {} })
+    const stale = target()
+    await host.releaseIdleSession(SESSION)
+    const idle = target()
+    await expect(voice.prepare(stale, 'person')).rejects.toThrow('unavailable')
+    const ready = await voice.prepare(idle, 'person')
+    expect(ready.fence).toBeGreaterThan(idle.fence)
+    expect(ready.fence).toBe(fence())
+    await expect(voice.open(idle, 'offer', () => {})).rejects.toThrow('unavailable')
+    permission = 'full-access'
+    await expect(voice.open(target(), 'offer', () => {})).rejects.toThrow('permissions')
+    permission = 'ask'
+    const hangUp = await voice.open(target(), 'offer', () => {})
+    await host.releaseIdleSession(SESSION)
+    expect(host.agentRunning(SESSION)).toBe(true)
+    expect((await host.currentWork(SESSION))?.working()).toBe(false)
+    hangUp()
+    await host.releaseIdleSession(SESSION)
+    expect(host.agentRunning(SESSION)).toBe(false)
+  } finally {
+    await rig.dispose()
+  }
+})
+
 for (const committed of [false, true]) {
   it(`keeps a finished run's agent when the next turn ${committed ? 'commits' : 'arrives'} during early release`, async () => {
     let injected = false
