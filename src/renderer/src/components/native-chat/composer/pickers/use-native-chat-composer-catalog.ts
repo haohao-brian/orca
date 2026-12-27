@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { translate } from '@/i18n/i18n'
 import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 import { getVerifiedNativeChatCommands } from '../../../../../../shared/native-chat/input/commands/native-chat-agent-profiles'
 import type {
@@ -31,6 +32,7 @@ export function useNativeChatComposerCatalog(
   const accountUsage = structuredTransport?.accountUsage !== undefined
   const mcpPanel = structuredTransport?.mcpPanel !== undefined
   const fork = structuredTransport?.fork !== undefined
+  const voice = structuredTransport?.voice !== undefined
   const sideChat = structuredTransport?.sideChat !== undefined
   const sideChatNotReady = structuredTransport?.sideChat?.notReadyReason ?? null
   const agentCommands = useMemo(() => {
@@ -45,7 +47,9 @@ export function useNativeChatComposerCatalog(
         menuAgent
       }),
       accountUsage,
-      fork
+      fork,
+      translate,
+      voice
     )
     return sideChat ? withNativeChatSideChatRows(commands, sideChatNotReady) : commands
   }, [
@@ -60,7 +64,8 @@ export function useNativeChatComposerCatalog(
     reported,
     structured,
     interactionModeSupported,
-    mcpPanel
+    mcpPanel,
+    voice
   ])
   const sessionSkills = useMemo(
     () => nativeChatSessionSkills(menuAgent, reported),

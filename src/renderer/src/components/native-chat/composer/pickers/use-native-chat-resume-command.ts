@@ -1,4 +1,11 @@
-import { useCallback, useContext, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import {
+  useCallback,
+  useContext,
+  useMemo,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction
+} from 'react'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
@@ -26,13 +33,15 @@ import type { NativeChatStructuredComposerTransport } from '@/components/native-
 const FORK_DRAFT = /^\/fork(?:\s+([\s\S]*))?$/i
 const FORK_DRAFT_MATCH = /^\s*\/fork(?:\s|$)/i
 const MCP_DRAFT = /^\/mcp\s*$/i
+const VOICE_DRAFT = /^\/voice\s*$/i
 
-/** Orca’s /resume, /usage and /fork rows in this app’s words. */
+/** Orca’s /resume, /usage, /fork and /voice rows in this app’s words. */
 export function withNativeChatResumeCommand(
   commands: readonly SlashCommandSuggestion[],
   accountUsage = false,
   fork = false,
-  t: Translate = translate
+  t: Translate = translate,
+  voice = false
 ): SlashCommandSuggestion[] {
   return withNativeChatOrcaCommands(commands, {
     resume: t('components.native-chat.resumeCommand.description', 'Open Agent Session History'),
@@ -52,6 +61,9 @@ export function withNativeChatResumeCommand(
             'Fork this chat from its latest response'
           )
         }
+      : {}),
+    ...(voice
+      ? { voice: t('components.native-chat.voice.description', 'Talk to Codex in this chat') }
       : {})
   })
 }
@@ -75,13 +87,13 @@ export type NativeChatResumeCommand = {
   ) => (item: TItem) => void
 }
 
-/** In a structured chat, `/resume [search]` opens its Session History and `/fork` forks it; neither
- *  reaches the agent. */
+/** In a structured chat, `/resume [search]` opens its Session History, `/fork` forks it and `/voice`
+ *  shows its voice panel; none reaches the agent. */
 export function useNativeChatResumeCommand(args: {
   structuredTransport:
     | Pick<
         NativeChatStructuredComposerTransport,
-        'worktreeId' | 'accountUsage' | 'fork' | 'mcpPanel'
+        'worktreeId' | 'accountUsage' | 'fork' | 'mcpPanel' | 'voice'
       >
     | undefined
   agent: AgentType
@@ -108,6 +120,9 @@ export function useNativeChatResumeCommand(args: {
   const usage = structuredTransport?.accountUsage
   const fork = structuredTransport?.fork
   const mcp = structuredTransport?.mcpPanel
+  const toggleVoice = structuredTransport?.voice?.toggle
+  // Opening the panel leaves the microphone off; only its own button starts a call.
+  const voice = useMemo(() => toggleVoice && { open: toggleVoice }, [toggleVoice])
   const openPanel = useCallback(
     (rest: string, panel: { open: () => void } | undefined): void => {
       // Focus before opening so closing the modal returns to the editor even after a Send click.
@@ -211,9 +226,10 @@ export function useNativeChatResumeCommand(args: {
         (usage !== undefined && /^\/usage\s*$/i.test(draft)) ||
         // Before goal mode too, so `/mcp` never becomes an objective.
         (mcp !== undefined && MCP_DRAFT.test(draft)) ||
+        (voice !== undefined && VOICE_DRAFT.test(draft)) ||
         (fork !== undefined && FORK_DRAFT_MATCH.test(draft))) &&
       !isPickedSkill(draft),
-    [fork, isPickedSkill, mcp, structured, usage]
+    [fork, isPickedSkill, mcp, structured, usage, voice]
   )
   const consume = useCallback(
     (draft: string): boolean => {
@@ -224,6 +240,8 @@ export function useNativeChatResumeCommand(args: {
         openPanel('', usage)
       } else if (MCP_DRAFT.test(draft)) {
         openPanel('', mcp)
+      } else if (VOICE_DRAFT.test(draft)) {
+        openPanel('', voice)
       } else if (fork && FORK_DRAFT.test(draft.trim())) {
         runFork(draft)
       } else {
@@ -231,7 +249,7 @@ export function useNativeChatResumeCommand(args: {
       }
       return true
     },
-    [fork, matchesDraft, mcp, open, openPanel, runFork, usage]
+    [fork, matchesDraft, mcp, open, openPanel, runFork, usage, voice]
   )
 
   const interceptPick = useCallback(
@@ -244,6 +262,7 @@ export function useNativeChatResumeCommand(args: {
             item.name !== 'resume' &&
             !(item.name === 'usage' && usage) &&
             !(item.name === 'mcp' && mcp) &&
+            !(item.name === 'voice' && voice) &&
             !(item.name === 'fork' && fork)
           ) {
             pick(item)
@@ -251,8 +270,8 @@ export function useNativeChatResumeCommand(args: {
           }
           clearSkillOrigin()
           const rest = textAfterPickedCommand(textareaRef.current, item).trimStart()
-          if (item.name === 'usage' || item.name === 'mcp') {
-            openPanel(rest, item.name === 'usage' ? usage : mcp)
+          if (item.name === 'usage' || item.name === 'mcp' || item.name === 'voice') {
+            openPanel(rest, { usage, mcp, voice }[item.name])
             return
           }
           if (item.name === 'fork') {
@@ -271,7 +290,7 @@ export function useNativeChatResumeCommand(args: {
         }
         pick(item)
       },
-    [autocomplete, clearSkillOrigin, fork, mcp, open, openPanel, runFork, textareaRef, usage]
+    [autocomplete, clearSkillOrigin, fork, mcp, open, openPanel, runFork, textareaRef, usage, voice]
   )
 
   return { consume, interceptPick, matchesDraft }
