@@ -69,6 +69,22 @@ export async function sendBotGroupMessage(
     )
     const requestedImages = input.images ?? []
     const { audience, command } = botGroupPostReach(input.text, requestedImages.length, group, bots)
+    if (input.piTalkSessionId !== undefined) {
+      const member = group.members.find((seat) => seat.sessionId === input.piTalkSessionId)
+      const bot = bots.find((candidate) => candidate.id === member?.botId)
+      // The recognizer can produce mentions or commands. Never send them to another member.
+      if (
+        !options.local ||
+        !bot ||
+        bot.paused ||
+        bot.agent !== 'pi' ||
+        command ||
+        audience.length !== 1 ||
+        audience[0] !== bot.id
+      ) {
+        throw new BotFailureError('groupChangedBeforeSend')
+      }
+    }
     if (requestedImages.length > 0 || hasAttachmentStoreReference(input.text)) {
       await groups.runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
     }

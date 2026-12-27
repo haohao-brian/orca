@@ -24461,6 +24461,20 @@
       "claudeSignIn": {
         "signingIn": "正在登入…"
       },
+      "piTalk": {
+        "description": "與 Pi 語音對話",
+        "notice": "這台 Mac 會將語音轉成文字傳到群組。Mac Studio 會朗讀 Pi 的回覆。",
+        "preparing": "正在確認 Pi 的群組對話…",
+        "connecting": "正在這台 Mac 啟動 Pi 語音…",
+        "listening": "麥克風已開啟 · 請說話",
+        "hearing": "麥克風已開啟 · 聆聽中",
+        "thinking": "麥克風已開啟 · 辨識中",
+        "waiting": "麥克風已開啟 · 等待 Pi 回覆",
+        "speaking": "麥克風已開啟 · Pi 正在說話",
+        "unavailable": "請確認 Pi 的群組對話和麥克風權限。",
+        "error": "語音已結束。請檢查這台 Mac 的 Pi Talk 和 Mac Studio 的語音服務。",
+        "wait": "正在等候群組對話就緒…"
+      },
       "voice": {
         "description": "在這個聊天室與 Codex 語音對話",
         "blocked": "你的團隊已停用雲端語音。",

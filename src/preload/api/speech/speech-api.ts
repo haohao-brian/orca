@@ -1,5 +1,6 @@
 import type { SecretAtRestProtection } from '../../../shared/secure-storage/secret-at-rest-protection'
 import type { DictationCleanupResult } from '../../../shared/speech/dictation/dictation-cleanup'
+import type { PiTalkApi } from '../../../shared/speech/pi-talk'
 import type {
   DictationContext,
   OpenAiCompatibleSpeechProvider,
@@ -13,6 +14,7 @@ import type {
 } from '../../../shared/speech/speech-types'
 
 export type SpeechApi = {
+  piTalk?: PiTalkApi
   getCatalog: () => Promise<SpeechModelManifest[]>
   getModelStates: (waitForModel?: string) => Promise<SpeechModelState[]>
   getOpenAiApiKeyStatus: () => Promise<{

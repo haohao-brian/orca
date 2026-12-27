@@ -23232,6 +23232,20 @@
       "claudeSignIn": {
         "signingIn": "正在登录…"
       },
+      "piTalk": {
+        "description": "与 Pi 语音对话",
+        "notice": "这台 Mac 会将语音转成文字发到群组。Mac Studio 会朗读 Pi 的回复。",
+        "preparing": "正在确认 Pi 的群组对话…",
+        "connecting": "正在这台 Mac 启动 Pi 语音…",
+        "listening": "麦克风已开启 · 请说话",
+        "hearing": "麦克风已开启 · 正在聆听",
+        "thinking": "麦克风已开启 · 正在识别",
+        "waiting": "麦克风已开启 · 等待 Pi 回复",
+        "speaking": "麦克风已开启 · Pi 正在说话",
+        "unavailable": "请检查 Pi 的群组对话和麦克风权限。",
+        "error": "语音已结束。请检查这台 Mac 的 Pi Talk 和 Mac Studio 的语音服务。",
+        "wait": "正在等待群组对话就绪…"
+      },
       "voice": {
         "description": "在此聊天中与 Codex 语音对话",
         "blocked": "你的团队已停用云端语音。",

@@ -7,6 +7,12 @@ import {
   type SetStateAction
 } from 'react'
 import { translate } from '@/i18n/i18n'
+import {
+  matchesVoiceDraft,
+  voiceCommand,
+  voiceDescription,
+  type VoiceCommand
+} from '../../voice/voice-command'
 import type { Translate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import type { SlashCommandSuggestion } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
@@ -33,15 +39,14 @@ import type { NativeChatStructuredComposerTransport } from '@/components/native-
 const FORK_DRAFT = /^\/fork(?:\s+([\s\S]*))?$/i
 const FORK_DRAFT_MATCH = /^\s*\/fork(?:\s|$)/i
 const MCP_DRAFT = /^\/mcp\s*$/i
-const VOICE_DRAFT = /^\/voice\s*$/i
 
-/** Orca’s /resume, /usage, /fork and /voice rows in this app’s words. */
+/** Orca's command rows in this app's words. */
 export function withNativeChatResumeCommand(
   commands: readonly SlashCommandSuggestion[],
   accountUsage = false,
   fork = false,
   t: Translate = translate,
-  voice = false
+  voice?: VoiceCommand
 ): SlashCommandSuggestion[] {
   return withNativeChatOrcaCommands(commands, {
     resume: t('components.native-chat.resumeCommand.description', 'Open Agent Session History'),
@@ -62,9 +67,7 @@ export function withNativeChatResumeCommand(
           )
         }
       : {}),
-    ...(voice
-      ? { voice: t('components.native-chat.voice.description', 'Talk to Codex in this chat') }
-      : {})
+    ...(voice ? { [voice]: voiceDescription(voice, t) } : {})
   })
 }
 
@@ -87,8 +90,7 @@ export type NativeChatResumeCommand = {
   ) => (item: TItem) => void
 }
 
-/** In a structured chat, `/resume [search]` opens its Session History, `/fork` forks it and `/voice`
- *  shows its voice panel; none reaches the agent. */
+/** Local commands, including the selected chat's voice panel, never reach the agent. */
 export function useNativeChatResumeCommand(args: {
   structuredTransport:
     | Pick<
@@ -121,8 +123,9 @@ export function useNativeChatResumeCommand(args: {
   const fork = structuredTransport?.fork
   const mcp = structuredTransport?.mcpPanel
   const toggleVoice = structuredTransport?.voice?.toggle
+  const command = voiceCommand(structuredTransport?.voice)
   // Opening the panel leaves the microphone off; only its own button starts a call.
-  const voice = useMemo(() => toggleVoice && { open: toggleVoice }, [toggleVoice])
+  const voice = useMemo(() => toggleVoice && { open: toggleVoice, command }, [toggleVoice, command])
   const openPanel = useCallback(
     (rest: string, panel: { open: () => void } | undefined): void => {
       // Focus before opening so closing the modal returns to the editor even after a Send click.
@@ -226,7 +229,7 @@ export function useNativeChatResumeCommand(args: {
         (usage !== undefined && /^\/usage\s*$/i.test(draft)) ||
         // Before goal mode too, so `/mcp` never becomes an objective.
         (mcp !== undefined && MCP_DRAFT.test(draft)) ||
-        (voice !== undefined && VOICE_DRAFT.test(draft)) ||
+        matchesVoiceDraft(draft, voice?.command) ||
         (fork !== undefined && FORK_DRAFT_MATCH.test(draft))) &&
       !isPickedSkill(draft),
     [fork, isPickedSkill, mcp, structured, usage, voice]
@@ -240,7 +243,7 @@ export function useNativeChatResumeCommand(args: {
         openPanel('', usage)
       } else if (MCP_DRAFT.test(draft)) {
         openPanel('', mcp)
-      } else if (VOICE_DRAFT.test(draft)) {
+      } else if (matchesVoiceDraft(draft, voice?.command)) {
         openPanel('', voice)
       } else if (fork && FORK_DRAFT.test(draft.trim())) {
         runFork(draft)
@@ -262,7 +265,7 @@ export function useNativeChatResumeCommand(args: {
             item.name !== 'resume' &&
             !(item.name === 'usage' && usage) &&
             !(item.name === 'mcp' && mcp) &&
-            !(item.name === 'voice' && voice) &&
+            item.name !== voice?.command &&
             !(item.name === 'fork' && fork)
           ) {
             pick(item)
@@ -270,8 +273,8 @@ export function useNativeChatResumeCommand(args: {
           }
           clearSkillOrigin()
           const rest = textAfterPickedCommand(textareaRef.current, item).trimStart()
-          if (item.name === 'usage' || item.name === 'mcp' || item.name === 'voice') {
-            openPanel(rest, { usage, mcp, voice }[item.name])
+          if (item.name === 'usage' || item.name === 'mcp' || item.name === voice?.command) {
+            openPanel(rest, { usage, mcp, voice, talk: voice }[item.name])
             return
           }
           if (item.name === 'fork') {

@@ -39,6 +39,11 @@ export function registerLazySpeechHandlers(
     pendingAudioPortEvents.push({ event, sessionId })
   })
 
+  registerLazyIpcHandleGroup(['speech:piTalk'], async (ipc) => {
+    const { handlePiTalk } = await import('./pi-talk')
+    ipc.handle('speech:piTalk', handlePiTalk)
+  })
+
   registerLazyIpcHandleGroup(SPEECH_IPC_CHANNELS, async (ipc) => {
     const [, { registerSpeechHandlers }] = await Promise.all([
       ensureSpeechServiceFactories(),

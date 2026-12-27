@@ -2,6 +2,7 @@ import { AudioLines } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { voiceDescription } from './voice-command'
 import type { NativeChatStructuredComposerTransport } from '../composer/submit/native-chat-structured-composer-transport'
 
 export function CodexVoiceButton({
@@ -10,7 +11,7 @@ export function CodexVoiceButton({
   voice: NonNullable<NativeChatStructuredComposerTransport['voice']>
 }) {
   const t = useTranslate()
-  const label = t('components.native-chat.voice.description', 'Talk to Codex in this chat')
+  const label = voiceDescription(voice.command ?? 'voice', t)
   return (
     <Tooltip>
       <TooltipTrigger asChild>

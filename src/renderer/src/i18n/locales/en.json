@@ -24498,6 +24498,20 @@
       "claudeSignIn": {
         "signingIn": "Signing in…"
       },
+      "piTalk": {
+        "description": "Talk to Pi",
+        "notice": "This Mac transcribes your speech and posts it to the group. Mac Studio reads Pi’s replies aloud.",
+        "preparing": "Checking the Pi group chat…",
+        "connecting": "Starting Pi Talk on this Mac…",
+        "listening": "Mic on · Listening",
+        "hearing": "Mic on · Hearing you",
+        "thinking": "Mic on · Transcribing",
+        "waiting": "Mic on · Waiting for Pi",
+        "speaking": "Mic on · Pi is speaking",
+        "unavailable": "Check the Pi group chat and microphone permission.",
+        "error": "Voice ended. Check Pi Talk on this Mac and the Mac Studio speech service.",
+        "wait": "Waiting for the group chat to be ready…"
+      },
       "voice": {
         "description": "Talk to Codex in this chat",
         "blocked": "Your team has disabled cloud voice.",

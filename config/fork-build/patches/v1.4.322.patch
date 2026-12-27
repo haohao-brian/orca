@@ -762,9 +762,6 @@ index 4cd7ef5f6..13c8798f6 100644
      let bot
      if (fromShare) {
        bot = await createBotFromShare(botShareCreateDeps(runtime), { ...params, fromShare })
--- 
-2.50.1 (Apple Git-155)
-
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
@@ -1313,9 +1310,6 @@ index a9d9fe92a..54be9a7ca 100644
      }
      return { turn, journalItems, openerKeepsTurn: false, workingElsewhere: false }
    }
--- 
-2.50.1 (Apple Git-155)
-
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
@@ -1412,9 +1406,6 @@ index d276e8163..7cb4c7ce4 100644
            `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)};`,
            `} > ${readiness} 2>> ${log} < /dev/null & orcad_bg=$!; printf "%s\\n%s\\n" ${ORCAD_LAUNCH_SPAWNED_MARKER} "$orcad_bg";`,
            `if ${writeOrcadPidAtomicallyCommand('"$orcad_bg"', '$orcad_pid')}; then {`,
--- 
-2.50.1 (Apple Git-155)
-
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
@@ -2172,9 +2163,6 @@ index f63c7b234..17c052d26 100644
  export function ownerAllowsLocalCli(context: Pick<RpcContext, 'caller'>): boolean {
    return (
      context.caller?.kind === 'local-cli' &&
--- 
-2.50.1 (Apple Git-155)
-
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
@@ -2197,9 +2185,6 @@ index 77431b7ed..f83ba20a3 100644
      usage: 'orca host connect --host ssh:<target-id> [--json]',
      allowedFlags: [...LOCAL_COMMAND_FLAGS, 'host'],
      notes: [
--- 
-2.50.1 (Apple Git-155)
-
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
@@ -2319,9 +2304,6 @@ index ec6585c52..926a0a853 100644
 -  return `[Orca: this conversation's worker is ${who}. Unless \`SOUL.md\` has you do code work yourself, send code follow-ups on its work to it with ${send(worker.dispatchId)} rather than starting a second worker; handle quick questions or small, clear local file edits/renames yourself without messaging it (unless it is actively editing those exact files or you are asked to tell it); a new, unrelated code task may start a new worker.]`
 +  return `[Orca: this conversation's worker is ${who}. Unless \`SOUL.md\` has you do code work yourself or an idle bot can take it, send code follow-ups on its work to it with ${send(worker.dispatchId)} rather than starting a second worker; handle quick questions or small, clear local file edits/renames yourself without messaging it (unless it is actively editing those exact files or you are asked to tell it); a new, unrelated code task goes to an idle bot first, a new worker last.]`
  }
--- 
-2.50.1 (Apple Git-155)
-
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
@@ -5232,9 +5214,6 @@ index dd50d7e42..5b5928517 100644
  export const CommandsParams = lazyZodSchema(() =>
    OptionsParams.extend({ pickedAgent: PickedAgent.optional() }).strict()
  )
--- 
-2.50.1 (Apple Git-155)
-
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
@@ -6561,6 +6540,1423 @@ index 4b2896fd2..a1f95e08a 100644
          "offline": "Codex 尚未就绪。请确认聊天连接和权限后重试。",
          "preparing": "正在准备 Codex…",
          "error": "语音已结束。请检查麦克风和网络连接后重试。",
--- 
-2.50.1 (Apple Git-155)
 
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 22:11:25 +0800
+Subject: [PATCH] feat(bots): talk to Pi in its existing group chat
+
+Open the group voice panel from the button or /talk. Start the local audio helper only on request, bind each post to the selected Pi session and read back its matched reply. Release the microphone and temporary clips on hangup or a recipient change.
+---
+ src/main/bots/bot-group-compact.test.ts       |  28 ++-
+ src/main/bots/bot-group-delivery.ts           |  16 ++
+ src/main/ipc/lazy-speech-handlers.ts          |   5 +
+ src/main/ipc/pi-talk.ts                       |  97 +++++++++++
+ src/main/speech/pi-talk-device.ts             | 116 +++++++++++++
+ src/preload/api/speech/speech-api.ts          |   2 +
+ src/preload/api/speech/speech-bridge.ts       |  12 ++
+ .../src/components/bots/BotGroupChat.tsx      |   2 +-
+ .../src/components/bots/PiTalkPanel.tsx       | 161 ++++++++++++++++++
+ .../src/components/bots/pi-talk-call.ts       | 106 ++++++++++++
+ .../src/components/bots/pi-talk-room.ts       | 143 ++++++++++++++++
+ .../bots/use-bot-group-composer-room.tsx      |  21 ++-
+ .../components/native-chat/composer/AGENTS.md |   1 +
+ .../composer/ComposerSurroundings.fixture.tsx |  15 +-
+ .../use-native-chat-composer-catalog.ts       |   3 +-
+ .../pickers/use-native-chat-resume-command.ts |  34 ++--
+ ...tive-chat-structured-composer-transport.ts |   2 +-
+ .../tasks/dock/worker-dock-pane-fixture.tsx   |   2 +
+ .../tasks/dock/worker-dock-stack-fixture.tsx  |  12 +-
+ .../native-chat/voice/CodexVoiceButton.tsx    |   3 +-
+ .../native-chat/voice/pi-talk-status.ts       |  50 ++++++
+ .../native-chat/voice/voice-call-label.ts     |   8 +-
+ .../native-chat/voice/voice-command.ts        |  22 +++
+ src/renderer/src/i18n/locales/en.json         |  14 ++
+ src/renderer/src/i18n/locales/zh-Hant.json    |  14 ++
+ src/renderer/src/i18n/locales/zh.json         |  14 ++
+ src/shared/bots/bot-group-command-schemas.ts  |   2 +
+ .../commands/native-chat-orca-commands.ts     |   8 +-
+ src/shared/speech/pi-talk.ts                  |  12 ++
+ 29 files changed, 896 insertions(+), 29 deletions(-)
+ create mode 100644 src/main/ipc/pi-talk.ts
+ create mode 100644 src/main/speech/pi-talk-device.ts
+ create mode 100644 src/renderer/src/components/bots/PiTalkPanel.tsx
+ create mode 100644 src/renderer/src/components/bots/pi-talk-call.ts
+ create mode 100644 src/renderer/src/components/bots/pi-talk-room.ts
+ create mode 100644 src/renderer/src/components/native-chat/voice/pi-talk-status.ts
+ create mode 100644 src/renderer/src/components/native-chat/voice/voice-command.ts
+ create mode 100644 src/shared/speech/pi-talk.ts
+
+diff --git a/src/main/bots/bot-group-compact.test.ts b/src/main/bots/bot-group-compact.test.ts
+index 85a515918..4c78c83f2 100644
+--- a/src/main/bots/bot-group-compact.test.ts
++++ b/src/main/bots/bot-group-compact.test.ts
+@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path'
+ import { expect, it, onTestFinished, vi } from 'vitest'
+ import { agentJournalSubmissionKey } from '../../shared/agent-session/journal/agent-session-journal-item-key'
+ import { AGENT_JOURNAL_THREAD_SCOPE } from '../../shared/agent-session/journal/agent-session-journal-types'
+-import type { BotGroup } from '../../shared/bots/bot-group'
++import { BotGroupSend, type BotGroup } from '../../shared/bots/bot-group'
++import { BotFailureError } from '../../shared/bots/bot-failure-copy'
+ import { AgentSessionAttachmentStore } from '../native-chat/agent-session-attachments/agent-session-attachment-store'
+ import { setAgentSessionAttachmentStore } from '../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
+ import { HOST_TEST_THREAD } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
+@@ -111,6 +112,31 @@ async function compactRoom() {
+   return { turn, bots, groups, store, group, rig, post, turnOf, waiting, compactions, said }
+ }
+ 
++it('rejects a voice command, another addressee or a replaced Pi session before storing the post', async () => {
++  const bots = ['scout', 'sage'].map((id) => ({ id, name: id, agent: 'pi', hostId: 'local' }))
++  const { groups, store } = setup({ bots: { assertEnabled() {}, list: () => bots } })
++  const group = room('voice')
++  group.members = bots.map(({ id }) => ({ botId: id, sessionId: `bot-group-member-${id}` }))
++  store.put(group)
++  for (const [text, piTalkSessionId, local = true] of [
++    ['@scout /compact', SESSION],
++    ['@sage 你好', SESSION],
++    ['@everyone 早安', SESSION],
++    ['@scout 你好', SESSION, false],
++    ['@scout 你好', 'bot-group-member-replaced']
++  ] as const) {
++    const post = BotGroupSend.parse({
++      groupId: group.id,
++      revision: group.revision,
++      messageId: randomUUID(),
++      text,
++      piTalkSessionId
++    })
++    await expect(groups.send(post, { local })).rejects.toBeInstanceOf(BotFailureError)
++    expect(store.message(post.messageId)).toBeFalsy()
++  }
++})
++
+ it('compacts the member it names and still hands it the posts from before', async () => {
+   const { rig, post, turnOf, compactions, said } = await compactRoom()
+   await post('We land at 14:10.')
+diff --git a/src/main/bots/bot-group-delivery.ts b/src/main/bots/bot-group-delivery.ts
+index 212aa31d0..6c4b14606 100644
+--- a/src/main/bots/bot-group-delivery.ts
++++ b/src/main/bots/bot-group-delivery.ts
+@@ -69,6 +69,22 @@ export async function sendBotGroupMessage(
+     )
+     const requestedImages = input.images ?? []
+     const { audience, command } = botGroupPostReach(input.text, requestedImages.length, group, bots)
++    if (input.piTalkSessionId !== undefined) {
++      const member = group.members.find((seat) => seat.sessionId === input.piTalkSessionId)
++      const bot = bots.find((candidate) => candidate.id === member?.botId)
++      // The recognizer can produce mentions or commands. Never send them to another member.
++      if (
++        !options.local ||
++        !bot ||
++        bot.paused ||
++        bot.agent !== 'pi' ||
++        command ||
++        audience.length !== 1 ||
++        audience[0] !== bot.id
++      ) {
++        throw new BotFailureError('groupChangedBeforeSend')
++      }
++    }
+     if (requestedImages.length > 0 || hasAttachmentStoreReference(input.text)) {
+       await groups.runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
+     }
+diff --git a/src/main/ipc/lazy-speech-handlers.ts b/src/main/ipc/lazy-speech-handlers.ts
+index 234955ce7..b2a6f5992 100644
+--- a/src/main/ipc/lazy-speech-handlers.ts
++++ b/src/main/ipc/lazy-speech-handlers.ts
+@@ -39,6 +39,11 @@ export function registerLazySpeechHandlers(
+     pendingAudioPortEvents.push({ event, sessionId })
+   })
+ 
++  registerLazyIpcHandleGroup(['speech:piTalk'], async (ipc) => {
++    const { handlePiTalk } = await import('./pi-talk')
++    ipc.handle('speech:piTalk', handlePiTalk)
++  })
++
+   registerLazyIpcHandleGroup(SPEECH_IPC_CHANNELS, async (ipc) => {
+     const [, { registerSpeechHandlers }] = await Promise.all([
+       ensureSpeechServiceFactories(),
+diff --git a/src/main/ipc/pi-talk.ts b/src/main/ipc/pi-talk.ts
+new file mode 100644
+index 000000000..a376991a9
+--- /dev/null
++++ b/src/main/ipc/pi-talk.ts
+@@ -0,0 +1,97 @@
++import { systemPreferences, type IpcMainInvokeEvent } from 'electron'
++import type { PiTalkCommand, PiTalkEvent } from '../../shared/speech/pi-talk'
++import { openPiTalkDevice } from '../speech/pi-talk-device'
++import { reserveLocalForwardPort } from '../ssh/system-transport/forwarding/system-ssh-forward-port-reservation'
++import { isFullTrustRendererSender } from './renderer-requests/main-renderer-sender-trust'
++import { abortWhenRendererGone } from './renderer-requests/renderer-lifetime-abort'
++
++type Call = {
++  id: string
++  sender: Electron.WebContents
++  device?: ReturnType<typeof openPiTalkDevice>
++  stop: () => void
++}
++
++let current: Call | null = null
++
++async function start(id: string, sender: Electron.WebContents): Promise<void> {
++  if (current || systemPreferences.getMediaAccessStatus('microphone') !== 'granted') {
++    throw new Error('Pi Talk needs an available microphone.')
++  }
++  const lifetime = abortWhenRendererGone(sender)
++  const stop = (): void => {
++    if (current?.stop !== stop) {
++      return
++    }
++    const { device } = current
++    current = null
++    lifetime.dispose()
++    device?.close()
++  }
++  const emit = (event: PiTalkEvent): void => {
++    if (current?.stop !== stop) {
++      return
++    }
++    if (event.kind === 'error') {
++      stop()
++    }
++    if (!sender.isDestroyed() && !lifetime.signal.aborted) {
++      sender.send('speech:piTalkEvent', id, event)
++    }
++  }
++  const call: Call = { id, sender, stop }
++  current = call
++  lifetime.signal.addEventListener('abort', stop, { once: true })
++  try {
++    // A different app may already own pi-talk's default port. Give this call its own forward.
++    const port = await reserveLocalForwardPort(0)
++    if (current === call && !lifetime.signal.aborted) {
++      call.device = openPiTalkDevice(port, emit)
++    }
++  } catch {
++    stop()
++    throw new Error('Cannot open the local Pi Talk audio helper.')
++  }
++}
++
++export async function handlePiTalk(
++  event: IpcMainInvokeEvent,
++  id: string,
++  command: PiTalkCommand
++): Promise<void> {
++  const { sender, senderFrame } = event
++  if (
++    process.platform !== 'darwin' ||
++    !isFullTrustRendererSender(sender) ||
++    !senderFrame ||
++    senderFrame !== sender.mainFrame ||
++    typeof id !== 'string' ||
++    !id ||
++    id.length > 128
++  ) {
++    throw new Error('Pi Talk is only available in a local Mac app window.')
++  }
++  if (command?.kind === 'start') {
++    await start(id, sender)
++    return
++  }
++  if (current?.sender !== sender || current.id !== id) {
++    return
++  }
++  switch (command?.kind) {
++    case 'stop':
++      current.stop()
++      break
++    case 'quiet':
++      current.device?.write(null)
++      break
++    case 'say':
++      if (
++        typeof command.text === 'string' &&
++        command.text.length > 0 &&
++        command.text.length <= 4000
++      ) {
++        current.device?.write(command.text)
++      }
++  }
++}
+diff --git a/src/main/speech/pi-talk-device.ts b/src/main/speech/pi-talk-device.ts
+new file mode 100644
+index 000000000..ef0f7a4c8
+--- /dev/null
++++ b/src/main/speech/pi-talk-device.ts
+@@ -0,0 +1,116 @@
++import { accessSync, constants, mkdtempSync, realpathSync } from 'node:fs'
++import { rm } from 'node:fs/promises'
++import { homedir, tmpdir } from 'node:os'
++import { dirname, join } from 'node:path'
++import { createInterface } from 'node:readline'
++import { spawnProcess } from '@orca/process-host'
++import { signalProcessTree } from '@orca/process-host/process-tree-termination'
++import type { PiTalkEvent } from '../../shared/speech/pi-talk'
++
++export function readPiTalkEvent(line: string): PiTalkEvent | null {
++  let message
++  try {
++    message = JSON.parse(line)
++  } catch {
++    return null
++  }
++  switch (message?.ev) {
++    case 'ready':
++    case 'error':
++      return { kind: message.ev }
++    case 'heard':
++      return typeof message.text === 'string' && message.text.trim() && message.text.length <= 8000
++        ? { kind: 'heard', text: message.text.trim() }
++        : null
++    case 'state':
++      if (['listening', 'hearing', 'thinking', 'speaking'].includes(message.s)) {
++        return { kind: 'state', state: message.s }
++      }
++  }
++  return null
++}
++
++/** Run the audio sidecar beside pi-talk. The launcher itself would open a second Pi session. */
++export function openPiTalkDevice(port: number, emit: (event: PiTalkEvent) => void) {
++  const home = homedir()
++  const folder = dirname(realpathSync(join(home, '.local', 'bin', 'pi-talk')))
++  const script = join(folder, 'voice.py')
++  accessSync(script, constants.R_OK)
++  const helper = join(home, 'orca-custom', 'voice-pi', 'bin', 'voice-io')
++  accessSync(helper, constants.X_OK)
++  // The helper exits immediately on hangup, skipping Python's temporary clip cleanup.
++  const clips = mkdtempSync(join(tmpdir(), 'orca-pi-talk-'))
++  const discard = (): void => {
++    void rm(clips, { recursive: true, force: true, maxRetries: 2 }).catch(() => {
++      console.warn('[pi-talk] Could not remove temporary speech clips.')
++    })
++  }
++  const launch = () =>
++    spawnProcess({
++      program: '/Library/Frameworks/Python.framework/Versions/3.12/bin/python3',
++      args: ['-E', '-P', '-u', script],
++      cwd: folder,
++      env: {
++        HOME: home,
++        LANG: 'en_US.UTF-8',
++        PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
++        SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK,
++        TMPDIR: clips,
++        VOICE_HELPER: helper,
++        VOICE_TTS_PORT: String(port)
++      },
++      detached: true,
++      stdio: 'pipe'
++    })
++  let child
++  try {
++    child = launch()
++  } catch (error) {
++    discard()
++    throw error
++  }
++  child.once('close', discard)
++  let closed = false
++  const lines = createInterface({ input: child.stdout })
++  const fail = (): void => {
++    if (!closed) {
++      emit({ kind: 'error' })
++    }
++  }
++  child.on('error', fail)
++  child.once('exit', fail)
++  child.stdin.on('error', fail)
++  child.stdout.on('error', fail)
++  child.stderr.on('error', fail)
++  child.stderr.resume()
++  lines.on('error', fail)
++  lines.on('line', (line) => {
++    const event = readPiTalkEvent(line)
++    if (!closed && event) {
++      emit(event)
++    }
++  })
++  return {
++    write(text: string | null): void {
++      if (!closed) {
++        child.stdin.write(`${JSON.stringify(text === null ? { stop: 1 } : { say: text })}\n`)
++      }
++    },
++    close(): void {
++      if (closed) {
++        return
++      }
++      closed = true
++      lines.close()
++      child.stdin.end()
++      // The audio helper and any speech tunnel share this call's private process group.
++      void signalProcessTree(child, 'SIGTERM')
++      const force = setTimeout(() => {
++        if (child.exitCode === null && child.signalCode === null) {
++          void signalProcessTree(child, 'SIGKILL')
++        }
++      }, 1500)
++      force.unref()
++    }
++  }
++}
+diff --git a/src/preload/api/speech/speech-api.ts b/src/preload/api/speech/speech-api.ts
+index 47d797890..838d701f4 100644
+--- a/src/preload/api/speech/speech-api.ts
++++ b/src/preload/api/speech/speech-api.ts
+@@ -1,5 +1,6 @@
+ import type { SecretAtRestProtection } from '../../../shared/secure-storage/secret-at-rest-protection'
+ import type { DictationCleanupResult } from '../../../shared/speech/dictation/dictation-cleanup'
++import type { PiTalkApi } from '../../../shared/speech/pi-talk'
+ import type {
+   DictationContext,
+   OpenAiCompatibleSpeechProvider,
+@@ -13,6 +14,7 @@ import type {
+ } from '../../../shared/speech/speech-types'
+ 
+ export type SpeechApi = {
++  piTalk?: PiTalkApi
+   getCatalog: () => Promise<SpeechModelManifest[]>
+   getModelStates: (waitForModel?: string) => Promise<SpeechModelState[]>
+   getOpenAiApiKeyStatus: () => Promise<{
+diff --git a/src/preload/api/speech/speech-bridge.ts b/src/preload/api/speech/speech-bridge.ts
+index c5cfe9899..dd8763613 100644
+--- a/src/preload/api/speech/speech-bridge.ts
++++ b/src/preload/api/speech/speech-bridge.ts
+@@ -15,11 +15,23 @@ import type {
+   SpeechTranscriptEvent
+ } from '../../../shared/speech/speech-types'
+ import type { PreloadApi } from '../../api-types'
++import type { PiTalkApi, PiTalkEvent } from '../../../shared/speech/pi-talk'
++
++const piTalk: PiTalkApi = {
++  send: (id, command) => ipcRenderer.invoke('speech:piTalk', id, command),
++  listen: (id, callback) =>
++    subscribeToIpc('speech:piTalkEvent', (_event, owner: string, data: PiTalkEvent) => {
++      if (owner === id) {
++        callback(data)
++      }
++    })
++}
+ 
+ // On-device sessions get a port to the speech process, so their audio skips main.
+ const audioPorts = new Map<string, MessagePort>()
+ 
+ export const speechApi = {
++  ...(process.platform === 'darwin' ? { piTalk } : {}),
+   getCatalog: (): Promise<SpeechModelManifest[]> => ipcRenderer.invoke('speech:getCatalog'),
+   getModelStates: (waitForModel?: string): Promise<SpeechModelState[]> =>
+     ipcRenderer.invoke('speech:getModelStates', waitForModel),
+diff --git a/src/renderer/src/components/bots/BotGroupChat.tsx b/src/renderer/src/components/bots/BotGroupChat.tsx
+index 66b5f8e93..ec46f806c 100644
+--- a/src/renderer/src/components/bots/BotGroupChat.tsx
++++ b/src/renderer/src/components/bots/BotGroupChat.tsx
+@@ -110,7 +110,7 @@ export function BotGroupChat({
+     roomScope,
+     group,
+     bots,
+-    { sessions, isVisible, isFocusedGroup, tabId },
++    { sessions, isVisible, isFocusedGroup, tabId, threadId },
+     (group) => apply({ kind: 'group', group: botGroupRoom(group, threadId) })
+   )
+   const composerRef = useRef<NativeChatComposerHandle>(null)
+diff --git a/src/renderer/src/components/bots/PiTalkPanel.tsx b/src/renderer/src/components/bots/PiTalkPanel.tsx
+new file mode 100644
+index 000000000..01fa07fb7
+--- /dev/null
++++ b/src/renderer/src/components/bots/PiTalkPanel.tsx
+@@ -0,0 +1,161 @@
++import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
++import { Button } from '@/components/ui/button'
++import { useTranslate } from '@/i18n/use-translate'
++import { botRefKey } from '@/lib/bot-hosts'
++import type { NativeChatStructuredComposerTransport } from '../native-chat/composer/submit/native-chat-structured-composer-transport'
++import { PI_TALK_PREFIX, showPiTalkActivity } from '../native-chat/voice/pi-talk-status'
++import {
++  endVoiceCall,
++  startVoiceCall,
++  useShowsVoiceCall,
++  useVoiceCall,
++  voiceCallActive
++} from '../native-chat/voice/voice-call'
++import { useVoiceCallLabel, useVoiceHeldBack } from '../native-chat/voice/voice-call-label'
++import { connectPiTalk } from './pi-talk-call'
++import type { PiTalkRoom } from './pi-talk-room'
++
++export function usePiTalkPanel(
++  front: boolean,
++  draftScope: string,
++  room: PiTalkRoom | null,
++  held: boolean
++) {
++  const current = useVoiceCall()
++  const scope = `${PI_TALK_PREFIX}${JSON.stringify(draftScope)}:`
++  const key = room && `${scope}${room.sessionId}`
++  const [opened, setOpened] = useState<string | null>(null)
++  const calling = current?.key === key
++  const visible = front && key !== null && (opened === key || calling)
++  const close = useCallback(() => {
++    setOpened(null)
++    if (calling) {
++      endVoiceCall()
++    }
++  }, [calling])
++  useLayoutEffect(() => {
++    if (opened && !visible) {
++      setOpened(null)
++    }
++    // A hidden pane defers to the call bar. Changing the audience in this room ends its call.
++    if (front && current?.key.startsWith(scope) && !calling) {
++      endVoiceCall()
++    }
++  }, [calling, current, front, opened, scope, visible])
++  const controls = useMemo(
++    () =>
++      key === null
++        ? undefined
++        : {
++            command: 'talk' as const,
++            toggle: () => (visible ? close() : setOpened(key)),
++            expanded: visible
++          },
++    [key, visible, close]
++  )
++  const panel = (transport: NativeChatStructuredComposerTransport) => {
++    if (!visible || !room || !key) {
++      return null
++    }
++    const unavailable = held || !!transport.sessionPending || !!transport.sendBlockedReason
++    return <PiTalkPanel key={key} room={room} chat={key} held={unavailable} onClose={close} />
++  }
++  return { controls, panel }
++}
++
++function PiTalkPanel({
++  room,
++  chat,
++  held,
++  onClose
++}: {
++  room: PiTalkRoom
++  chat: string
++  held: boolean
++  onClose: () => void
++}) {
++  const t = useTranslate()
++  const heldBack = useVoiceHeldBack()
++  const current = useVoiceCall()
++  const call = current?.key === chat ? current : null
++  const active = voiceCallActive(call)
++  const elsewhere = !call && voiceCallActive(current) ? current.name : null
++  const phaseLabel = useVoiceCallLabel(call?.phase ?? 'unavailable', call?.reason)
++  useShowsVoiceCall(call !== null)
++  const start = (): void => {
++    if (document.hidden || held || heldBack || elsewhere !== null) {
++      return
++    }
++    const { bot } = room
++    startVoiceCall({ key: chat, name: bot.name, bot: botRefKey(bot) }, (link) =>
++      connectPiTalk(room, link, showPiTalkActivity)
++    )
++  }
++  const label = active
++    ? phaseLabel
++    : heldBack === 'blocked'
++      ? t('components.native-chat.voice.blocked', 'Your team has disabled cloud voice.')
++      : heldBack === 'dictating'
++        ? t('components.native-chat.voice.dictating', 'End dictation first.')
++        : elsewhere !== null
++          ? t(
++              'components.native-chat.voice.elsewhere',
++              'You are talking to {{name}}. End that call first.',
++              { name: elsewhere }
++            )
++          : held
++            ? t('components.native-chat.piTalk.wait', 'Waiting for the group chat to be ready…')
++            : call
++              ? phaseLabel
++              : undefined
++  return (
++    <PiTalkControls
++      name={room.bot.name}
++      label={label}
++      active={active}
++      onStart={!active && !held && !heldBack && elsewhere === null ? start : undefined}
++      onClose={onClose}
++    />
++  )
++}
++
++export function PiTalkControls({
++  name,
++  label,
++  active,
++  onStart,
++  onClose
++}: {
++  name: string
++  label?: string
++  active: boolean
++  onStart?: () => void
++  onClose: () => void
++}) {
++  const t = useTranslate()
++  const notice = t(
++    'components.native-chat.piTalk.notice',
++    'This Mac transcribes your speech and posts it to the group. Mac Studio reads Pi’s replies aloud.'
++  )
++  return (
++    <div className="mx-auto w-full max-w-(--chat-content-max-width) shrink-0 px-3 pt-2 sm:px-4">
++      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/30 py-1 pr-1 pl-3 text-sm">
++        <span role="status" className="min-w-0 flex-1 basis-52 break-words py-1">
++          <strong className="font-medium">{name}</strong> · {label ?? notice}
++        </span>
++        <div className="ml-auto flex shrink-0 items-center gap-1">
++          {onStart && (
++            <Button type="button" size="sm" onClick={onStart}>
++              {t('components.native-chat.voice.start', 'Start voice')}
++            </Button>
++          )}
++          <Button type="button" size="sm" variant={active ? 'outline' : 'ghost'} onClick={onClose}>
++            {active
++              ? t('components.native-chat.voice.end', 'End voice')
++              : t('components.native-chat.voice.close', 'Close')}
++          </Button>
++        </div>
++      </div>
++    </div>
++  )
++}
+diff --git a/src/renderer/src/components/bots/pi-talk-call.ts b/src/renderer/src/components/bots/pi-talk-call.ts
+new file mode 100644
+index 000000000..32448243d
+--- /dev/null
++++ b/src/renderer/src/components/bots/pi-talk-call.ts
+@@ -0,0 +1,106 @@
++import type { PiTalkCommand, PiTalkEvent } from '../../../../shared/speech/pi-talk'
++import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
++import { openPiTalkRoom, type PiTalkRoom } from './pi-talk-room'
++import type { VoiceCallLink } from '../native-chat/voice/voice-call'
++
++export type PiTalkState = 'waiting' | Extract<PiTalkEvent, { kind: 'state' }>['state']
++
++// Stop the audio only. A voice interruption must not cancel other work in the group.
++const QUIET = /^(stop|stop talking|be quiet|安靜|停止|不要說了|停下來|閉嘴)[\s.!。！]*$/i
++
++function spokenSentences(reply: string): string[] {
++  const prose = reply.replace(/```[\s\S]*?(?:```|$)/g, ' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
++  return (prose.match(/[^\n。！？]+[。！？]?/gu) ?? [])
++    .map((part) => part.trim())
++    .filter((part) => /[\p{L}\p{N}]/u.test(part))
++}
++
++export async function connectPiTalk(
++  room: PiTalkRoom,
++  { signal, connecting, live, fail }: VoiceCallLink,
++  show: (state: PiTalkState) => void
++): Promise<void> {
++  const device = window.api.speech?.piTalk
++  if (!device || room.group.hostId !== 'local' || room.bot.agent !== 'pi' || room.bot.paused) {
++    fail()
++    return
++  }
++  const id = createBrowserUuid()
++  const failed = (): void => {
++    if (!signal.aborted) {
++      fail()
++    }
++  }
++  const send = (command: PiTalkCommand): void => {
++    if (!signal.aborted) {
++      void device.send(id, command).catch(failed)
++    }
++  }
++
++  try {
++    const conversation = await openPiTalkRoom(
++      room,
++      signal,
++      (reply) => {
++        const sentences = reply ? spokenSentences(reply) : []
++        if (!sentences.length) {
++          show('listening')
++        }
++        for (const text of sentences) {
++          send({ kind: 'say', text })
++        }
++      },
++      failed
++    )
++    if (signal.aborted) {
++      return
++    }
++    const permission = await window.api.developerPermissions.request({ id: 'microphone' })
++    if (signal.aborted) {
++      return
++    }
++    if (permission.status !== 'granted') {
++      failed()
++      return
++    }
++    connecting()
++    const startup = setTimeout(failed, 75_000)
++    let ready = false
++    const unsubscribe = device.listen(id, (event) => {
++      if (signal.aborted) {
++        return
++      }
++      if (event.kind === 'error') {
++        failed()
++      } else if (event.kind === 'ready') {
++        clearTimeout(startup)
++        ready = true
++        live()
++        show('listening')
++      } else if (ready && event.kind === 'state') {
++        show(event.state)
++      } else if (ready && event.kind === 'heard') {
++        if (QUIET.test(event.text) || /^\/(?:talk|voice)\s*$/i.test(event.text)) {
++          conversation.interrupt()
++          send({ kind: 'quiet' })
++          show('listening')
++          return
++        }
++        show('waiting')
++        conversation.heard(event.text)
++      }
++    })
++    signal.addEventListener(
++      'abort',
++      () => {
++        clearTimeout(startup)
++        unsubscribe()
++        void device.send(id, { kind: 'stop' }).catch(() => {})
++      },
++      { once: true }
++    )
++    send({ kind: 'start' })
++  } catch {
++    failed()
++  }
++}
+diff --git a/src/renderer/src/components/bots/pi-talk-room.ts b/src/renderer/src/components/bots/pi-talk-room.ts
+new file mode 100644
+index 000000000..4042e999a
+--- /dev/null
++++ b/src/renderer/src/components/bots/pi-talk-room.ts
+@@ -0,0 +1,143 @@
++import { callBotRpc } from '@/lib/bot-hosts'
++import { onBotsChanged } from '@/lib/bots-changed-window-event'
++import type { Bot } from '../../../../shared/bot-types'
++import { botGroupRoomConcerned } from '../../../../shared/bots/bot-change-scope'
++import { botGroupReplyDraft } from '../../../../shared/bots/bot-group-mentions'
++import {
++  botGroupTurnHasSavedEnd,
++  type BotGroup,
++  type BotGroupMessage
++} from '../../../../shared/bots/bot-group'
++import type { BotGroupTranscript } from '../../../../shared/bots/bot-group-transcript'
++import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
++
++export type PiTalkRoom = {
++  group: BotGroup
++  threadId?: string
++  bot: Bot
++  bots: readonly Bot[]
++  sessionId: string
++}
++
++type Pending = { id: string; operationId: string; sequence: number }
++
++/** Follow the accepted post even if the room pane unmounts during the call. */
++export async function openPiTalkRoom(
++  room: PiTalkRoom,
++  signal: AbortSignal,
++  answer: (reply: string | null) => void,
++  fail: () => void
++) {
++  const { group, threadId, bot, bots, sessionId } = room
++  const address = { groupId: group.id, threadId }
++  let pending: Pending | undefined
++  let generation = 0
++  let readId = 0
++
++  const read = async (): Promise<void> => {
++    const request = ++readId
++    const post = pending
++    const page = await callBotRpc<BotGroupTranscript>(
++      group,
++      'bots.groups.read',
++      { ...address, ...(post && { beforeSequence: post.sequence + 1 }) },
++      { signal, abortableLocal: true }
++    )
++    if (signal.aborted || request !== readId) {
++      return
++    }
++    if (
++      page.group.id !== group.id ||
++      page.group.revision !== group.revision ||
++      !page.group.members.some((seat) => seat.botId === bot.id && seat.sessionId === sessionId)
++    ) {
++      throw new Error('Pi group membership changed.')
++    }
++    if (!post || pending !== post) {
++      return
++    }
++    const message = page.messages.find((item) => item.id === post.id && item.threadId === threadId)
++    const turn = message?.turns.find((item) => item.operationId === post.operationId)
++    if (
++      !turn ||
++      turn.sessionId !== sessionId ||
++      turn.botId !== bot.id ||
++      turn.revoked ||
++      turn.error ||
++      turn.failure
++    ) {
++      throw new Error('The Pi turn is unavailable.')
++    }
++    if (botGroupTurnHasSavedEnd(turn)) {
++      pending = undefined
++      answer(turn.outcome && turn.outcome !== 'success' ? null : (turn.reply ?? null))
++    }
++  }
++
++  await read()
++  signal.throwIfAborted()
++  const unsubscribe = onBotsChanged(
++    (_host, scope) => {
++      if (!signal.aborted && botGroupRoomConcerned(scope, group.id)) {
++        void read().catch(fail)
++      }
++    },
++    group.hostId,
++    { kinds: ['groups'] }
++  )
++  signal.addEventListener('abort', unsubscribe, { once: true })
++
++  let sending = Promise.resolve()
++  const interrupt = (): void => {
++    generation++
++    pending = undefined
++  }
++  const heard = (words: string): void => {
++    interrupt()
++    const utterance = generation
++    const text =
++      group.replyMode.kind === 'bot' && group.replyMode.botId === bot.id
++        ? words
++        : botGroupReplyDraft(bot.id, words, group, bots)
++    // Keep speech in arrival order. Never steer into unrelated work already running in this session.
++    sending = sending
++      .then(async () => {
++        if (signal.aborted) {
++          return
++        }
++        const id = createBrowserUuid()
++        const { message } = await callBotRpc<{ message: BotGroupMessage }>(
++          group,
++          'bots.groups.send',
++          {
++            ...address,
++            messageId: id,
++            revision: group.revision,
++            followUps: 'queue',
++            piTalkSessionId: sessionId,
++            text
++          },
++          { signal, abortableLocal: true }
++        )
++        if (signal.aborted || utterance !== generation) {
++          return
++        }
++        const [turn] = message.turns
++        if (
++          message.id !== id ||
++          message.threadId !== threadId ||
++          turn?.sessionId !== sessionId ||
++          turn.botId !== bot.id ||
++          turn.agent !== 'pi' ||
++          message.turns.length !== 1
++        ) {
++          throw new Error('Pi did not accept this voice turn.')
++        }
++        pending = { id, operationId: turn.operationId, sequence: message.sequence }
++        // The group can announce a quick reply before the send promise resolves.
++        void read().catch(fail)
++      })
++      .catch(fail)
++  }
++  return { heard, interrupt }
++}
+diff --git a/src/renderer/src/components/bots/use-bot-group-composer-room.tsx b/src/renderer/src/components/bots/use-bot-group-composer-room.tsx
+index 29060cf46..4e9b20e69 100644
+--- a/src/renderer/src/components/bots/use-bot-group-composer-room.tsx
++++ b/src/renderer/src/components/bots/use-bot-group-composer-room.tsx
+@@ -25,6 +25,7 @@ import { BotAvatar } from './BotAvatar'
+ import { BotGroupReplyPicker } from './BotGroupReplyPicker'
+ import type { BotGroupSession } from './BotGroupSessionReader'
+ import { useCodexVoicePanel } from '../native-chat/voice/CodexVoice'
++import { usePiTalkPanel } from './PiTalkPanel'
+ 
+ /** The group composer's room: `@` lists members, and who would answer the current draft. */
+ export function useBotGroupComposerRoom(
+@@ -36,6 +37,7 @@ export function useBotGroupComposerRoom(
+     isVisible: boolean
+     isFocusedGroup: boolean
+     tabId: string
++    threadId?: string
+   },
+   onGroupChange: (group: BotGroup) => void
+ ): {
+@@ -128,8 +130,9 @@ export function useBotGroupComposerRoom(
+   const chosenId = group?.members.find((member) => member.botId === recipientId)?.sessionId
+   const chosen = chosenId ? view.sessions.get(chosenId) : undefined
+   const recipient = localBots.find((bot) => bot.id === recipientId)
+-  const voice = useCodexVoicePanel(
+-    view.isVisible && view.isFocusedGroup,
++  const front = view.isVisible && view.isFocusedGroup
++  const codex = useCodexVoicePanel(
++    front,
+     JSON.stringify([view.tabId, draftScope]),
+     group && chosenId && chosen?.agent === 'codex' && recipient && !recipient.paused
+       ? {
+@@ -140,6 +143,20 @@ export function useBotGroupComposerRoom(
+         }
+       : null
+   )
++  const piTalk = usePiTalkPanel(
++    front,
++    draftScope,
++    group?.hostId === 'local' &&
++      chosenId &&
++      recipient?.agent === 'pi' &&
++      !recipient.paused &&
++      (!chosen || chosen.agent === 'pi') &&
++      window.api.speech?.piTalk
++      ? { group, threadId: view.threadId, sessionId: chosenId, bot: recipient, bots: localBots }
++      : null,
++    !chosen || chosen.voiceBlocked || chosen.sendsHeld
++  )
++  const voice = piTalk.controls ? piTalk : codex
+   return { room, mentionNames, chosenId, chosen, voice, localBots }
+ }
+ 
+diff --git a/src/renderer/src/components/native-chat/composer/AGENTS.md b/src/renderer/src/components/native-chat/composer/AGENTS.md
+index 734cf6a59..535329a6f 100644
+--- a/src/renderer/src/components/native-chat/composer/AGENTS.md
++++ b/src/renderer/src/components/native-chat/composer/AGENTS.md
+@@ -7,6 +7,7 @@ below it, must consider every component around it:
+ - Jump to latest
+ - worker island: folded pill and open list
+ - question card (replaces the composer; the goal banner and MCP tray hide while it shows)
++- group voice panel (between group approvals and the composer tray)
+ - composer tray stack (`tray/NativeChatComposerTrayStack.tsx`): Tasks (portaled from the transcript), goal banner, MCP tray, and queued messages, tucked behind the composer when joined or standalone when detached
+ - the composer itself (`editor/NativeChatComposerField.tsx`)
+ - the usage-limit card (`../usage/NativeChatUsageLimitCard.tsx`), joined to the top of the composer or of the
+diff --git a/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx b/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx
+index 0955bf8c3..66b01375e 100644
+--- a/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx
++++ b/src/renderer/src/components/native-chat/composer/ComposerSurroundings.fixture.tsx
+@@ -4,6 +4,7 @@ import { setRendererUiLanguage } from '@/i18n/i18n'
+ import type { StructuredPromptItem } from '../../../../../shared/agent-session/view/structured-agent-session-message-projection'
+ import { NativeChatStructuredPromptCard } from '../prompts/NativeChatStructuredPromptCard'
+ import { NativeChatComposerTabStrip } from './controls/NativeChatComposerTabStrip'
++import { PiTalkControls } from '../../bots/PiTalkPanel'
+ import { workerDockFixturePane } from '../tools/tasks/dock/worker-dock-pane-fixture'
+ import {
+   FindBar,
+@@ -22,7 +23,7 @@ import {
+ // Dev-only: everything drawn around the message box, every neighbour on, in main's order.
+ // Read composer/AGENTS.md before changing the composer or anything above or below it.
+ type Scene = {
+-  voice?: boolean
++  voice?: boolean | 'talk'
+   /** The worker island's list open instead of its folded pill. */
+   open?: boolean
+   /** A question card stands in for the composer, as a chat's does. */
+@@ -197,6 +198,15 @@ function scene(
+                   hosted: true,
+                   dockTranscript: true,
+                   promptReplacesComposer: true,
++                  voicePanel:
++                    voice === 'talk' ? (
++                      <PiTalkControls
++                        name="pi"
++                        active={false}
++                        onStart={() => {}}
++                        onClose={() => {}}
++                      />
++                    ) : undefined,
+                   composer: <RealComposer voice={voice} />,
+                   promptCard: prompt ? <PromptCard kind={prompt} /> : undefined
+                 }
+@@ -216,6 +226,9 @@ function scene(
+ export const voice320 = scene(320, { usage: limitHit, voice: true })
+ export const voice390 = scene(390, { usage: limitHit, voice: true })
+ export const voice720 = scene(720, { usage: limitHit, voice: true })
++export const talk320 = scene(320, { usage: limitHit, voice: 'talk', zh: 'zh-Hant' })
++export const talk390 = scene(390, { usage: limitHit, voice: 'talk' })
++export const talk720 = scene(720, { usage: limitHit, voice: 'talk', zh: true })
+ export const limit320 = scene(320, { usage: limitHit })
+ export const limit390 = scene(390, { usage: limitHit })
+ export const limit720 = scene(720, { usage: limitHit })
+diff --git a/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-catalog.ts b/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-catalog.ts
+index bbdb4ac1e..da96f804a 100644
+--- a/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-catalog.ts
++++ b/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-composer-catalog.ts
+@@ -1,5 +1,6 @@
+ import { useMemo } from 'react'
+ import { translate } from '@/i18n/i18n'
++import { voiceCommand } from '../../voice/voice-command'
+ import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+ import { getVerifiedNativeChatCommands } from '../../../../../../shared/native-chat/input/commands/native-chat-agent-profiles'
+ import type {
+@@ -32,7 +33,7 @@ export function useNativeChatComposerCatalog(
+   const accountUsage = structuredTransport?.accountUsage !== undefined
+   const mcpPanel = structuredTransport?.mcpPanel !== undefined
+   const fork = structuredTransport?.fork !== undefined
+-  const voice = structuredTransport?.voice !== undefined
++  const voice = voiceCommand(structuredTransport?.voice)
+   const sideChat = structuredTransport?.sideChat !== undefined
+   const sideChatNotReady = structuredTransport?.sideChat?.notReadyReason ?? null
+   const agentCommands = useMemo(() => {
+diff --git a/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-resume-command.ts b/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-resume-command.ts
+index b562c2383..867b90e8b 100644
+--- a/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-resume-command.ts
++++ b/src/renderer/src/components/native-chat/composer/pickers/use-native-chat-resume-command.ts
+@@ -7,6 +7,12 @@ import {
+   type SetStateAction
+ } from 'react'
+ import { translate } from '@/i18n/i18n'
++import {
++  matchesVoiceDraft,
++  voiceCommand,
++  voiceDescription,
++  type VoiceCommand
++} from '../../voice/voice-command'
+ import type { Translate } from '@/i18n/use-translate'
+ import { useAppStore } from '@/store/index'
+ import type { SlashCommandSuggestion } from '../../../../../../shared/native-chat/input/commands/native-chat-slash-commands'
+@@ -32,15 +38,14 @@ import type { NativeChatStructuredComposerTransport } from '@/components/native-
+ const FORK_DRAFT = /^\/fork(?:\s+([\s\S]*))?$/i
+ const FORK_DRAFT_MATCH = /^\s*\/fork(?:\s|$)/i
+ const MCP_DRAFT = /^\/mcp\s*$/i
+-const VOICE_DRAFT = /^\/voice\s*$/i
+ 
+-/** Orca’s /resume, /usage, /fork and /voice rows in this app’s words. */
++/** Orca's command rows in this app's words. */
+ export function withNativeChatResumeCommand(
+   commands: readonly SlashCommandSuggestion[],
+   accountUsage = false,
+   fork = false,
+   t: Translate = translate,
+-  voice = false
++  voice?: VoiceCommand
+ ): SlashCommandSuggestion[] {
+   return withNativeChatOrcaCommands(commands, {
+     resume: t('components.native-chat.resumeCommand.description', 'Open Agent Session History'),
+@@ -61,9 +66,7 @@ export function withNativeChatResumeCommand(
+           )
+         }
+       : {}),
+-    ...(voice
+-      ? { voice: t('components.native-chat.voice.description', 'Talk to Codex in this chat') }
+-      : {})
++    ...(voice ? { [voice]: voiceDescription(voice, t) } : {})
+   })
+ }
+ 
+@@ -86,8 +89,7 @@ export type NativeChatResumeCommand = {
+   ) => (item: TItem) => void
+ }
+ 
+-/** In a structured chat, `/resume [search]` opens its Session History, `/fork` forks it and `/voice`
+- *  shows its voice panel; none reaches the agent. */
++/** Local commands, including the selected chat's voice panel, never reach the agent. */
+ export function useNativeChatResumeCommand(args: {
+   structuredTransport:
+     | Pick<
+@@ -120,8 +122,9 @@ export function useNativeChatResumeCommand(args: {
+   const fork = structuredTransport?.fork
+   const mcp = structuredTransport?.mcpPanel
+   const toggleVoice = structuredTransport?.voice?.toggle
++  const command = voiceCommand(structuredTransport?.voice)
+   // Opening the panel leaves the microphone off; only its own button starts a call.
+-  const voice = useMemo(() => toggleVoice && { open: toggleVoice }, [toggleVoice])
++  const voice = useMemo(() => toggleVoice && { open: toggleVoice, command }, [toggleVoice, command])
+   const openPanel = useCallback(
+     (draft: string, panel: { open: () => void } | undefined): void => {
+       const rest = draft.replace(/^\/\S+\s*/, '')
+@@ -226,7 +229,7 @@ export function useNativeChatResumeCommand(args: {
+         (usage !== undefined && /^\/usage\s*$/i.test(draft)) ||
+         // Before goal mode too, so `/mcp` never becomes an objective.
+         (mcp !== undefined && MCP_DRAFT.test(draft)) ||
+-        (voice !== undefined && VOICE_DRAFT.test(draft)) ||
++        matchesVoiceDraft(draft, voice?.command) ||
+         (fork !== undefined && FORK_DRAFT_MATCH.test(draft))) &&
+       !isPickedSkill(draft),
+     [fork, isPickedSkill, mcp, structured, usage, voice]
+@@ -240,7 +243,7 @@ export function useNativeChatResumeCommand(args: {
+         openPanel(draft, usage)
+       } else if (MCP_DRAFT.test(draft)) {
+         openPanel(draft, mcp)
+-      } else if (VOICE_DRAFT.test(draft)) {
++      } else if (matchesVoiceDraft(draft, voice?.command)) {
+         openPanel(draft, voice)
+       } else if (fork && FORK_DRAFT.test(draft.trim())) {
+         runFork(draft)
+@@ -262,15 +265,18 @@ export function useNativeChatResumeCommand(args: {
+             item.name !== 'resume' &&
+             !(item.name === 'usage' && usage) &&
+             !(item.name === 'mcp' && mcp) &&
+-            !(item.name === 'voice' && voice) &&
++            item.name !== voice?.command &&
+             !(item.name === 'fork' && fork)
+           ) {
+             pick(item)
+             return
+           }
+           clearSkillOrigin()
+-          if (item.name === 'usage' || item.name === 'mcp' || item.name === 'voice') {
+-            openPanel(textareaRef.current?.value ?? '', { usage, mcp, voice }[item.name])
++          if (item.name === 'usage' || item.name === 'mcp' || item.name === voice?.command) {
++            openPanel(
++              textareaRef.current?.value ?? '',
++              { usage, mcp, voice, talk: voice }[item.name]
++            )
+             return
+           }
+           if (item.name === 'fork') {
+diff --git a/src/renderer/src/components/native-chat/composer/submit/native-chat-structured-composer-transport.ts b/src/renderer/src/components/native-chat/composer/submit/native-chat-structured-composer-transport.ts
+index 3467a614a..07f052c3c 100644
+--- a/src/renderer/src/components/native-chat/composer/submit/native-chat-structured-composer-transport.ts
++++ b/src/renderer/src/components/native-chat/composer/submit/native-chat-structured-composer-transport.ts
+@@ -76,7 +76,7 @@ export type NativeChatStructuredComposerTransport = {
+   sideChat?: NativeChatSideChat
+   /** Present only where the host can read this chat's Codex account usage. */
+   accountUsage?: { open: () => void }
+-  voice?: { toggle: () => void; expanded: boolean }
++  voice?: { toggle: () => void; expanded: boolean; command?: 'talk' | 'voice' }
+   /** Present only where the host manages this agent's MCP servers; `/mcp` opens Orca's MCP tray. */
+   mcpPanel?: NativeChatMcpTrayState & { agent: string; agentLabel: string }
+   /** Present only where this chat can fork; `run` answers with a notice when it didn't fork. */
+diff --git a/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-pane-fixture.tsx b/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-pane-fixture.tsx
+index 4279de41c..33f909019 100644
+--- a/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-pane-fixture.tsx
++++ b/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-pane-fixture.tsx
+@@ -255,6 +255,7 @@ export function workerDockFixturePane(
+     promptReplacesComposer?: boolean
+     /** The real message box in place of the stand-in. */
+     composer?: React.ReactNode
++    voicePanel?: React.ReactNode
+     /** A docked task list under the chip's row, as a chat with a plan shows it. */
+     tasks?: boolean
+     /** The chip drawn through its slot, with a list that can be replaced under it. */
+@@ -294,6 +295,7 @@ export function workerDockFixturePane(
+         <Toaster />
+         <NativeChatDock>
+           {prompt ? (more.promptCard ?? <FixtureQuestionCard />) : null}
++          {more.voicePanel}
+           <NativeChatComposerTrayStack>
+             {prompt ? null : more.goal}
+             {prompt ? null : more.mcp}
+diff --git a/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-stack-fixture.tsx b/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-stack-fixture.tsx
+index 2ace04db1..64c7f735e 100644
+--- a/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-stack-fixture.tsx
++++ b/src/renderer/src/components/native-chat/tools/tasks/dock/worker-dock-stack-fixture.tsx
+@@ -137,12 +137,20 @@ const noop = () => {}
+ const ime = { isComposing: () => false, ownsKeyDown: () => false, reset: noop, setComposing: noop }
+ 
+ /** The real message box, so row edges are measured against what a chat draws. */
+-export function RealComposer({ voice = false }: { voice?: boolean }) {
++export function RealComposer({ voice = false }: { voice?: boolean | 'talk' }) {
+   return (
+     <div data-native-chat-composer-scope="fixture:dock-alignment">
+       <NativeChatComposerField
+         draftScopeKey="fixture:dock-alignment"
+-        voice={voice ? { toggle: noop, expanded: false } : undefined}
++        voice={
++          voice
++            ? {
++                toggle: noop,
++                expanded: voice === 'talk',
++                command: voice === 'talk' ? 'talk' : 'voice'
++              }
++            : undefined
++        }
+         textareaRef={{ current: null }}
+         draft=""
+         disabled={false}
+diff --git a/src/renderer/src/components/native-chat/voice/CodexVoiceButton.tsx b/src/renderer/src/components/native-chat/voice/CodexVoiceButton.tsx
+index ec16099a1..76550641a 100644
+--- a/src/renderer/src/components/native-chat/voice/CodexVoiceButton.tsx
++++ b/src/renderer/src/components/native-chat/voice/CodexVoiceButton.tsx
+@@ -2,6 +2,7 @@ import { AudioLines } from 'lucide-react'
+ import { Button } from '@/components/ui/button'
+ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+ import { useTranslate } from '@/i18n/use-translate'
++import { voiceDescription } from './voice-command'
+ import type { NativeChatStructuredComposerTransport } from '../composer/submit/native-chat-structured-composer-transport'
+ 
+ export function CodexVoiceButton({
+@@ -10,7 +11,7 @@ export function CodexVoiceButton({
+   voice: NonNullable<NativeChatStructuredComposerTransport['voice']>
+ }) {
+   const t = useTranslate()
+-  const label = t('components.native-chat.voice.description', 'Talk to Codex in this chat')
++  const label = voiceDescription(voice.command ?? 'voice', t)
+   return (
+     <Tooltip>
+       <TooltipTrigger asChild>
+diff --git a/src/renderer/src/components/native-chat/voice/pi-talk-status.ts b/src/renderer/src/components/native-chat/voice/pi-talk-status.ts
+new file mode 100644
+index 000000000..d65c07c56
+--- /dev/null
++++ b/src/renderer/src/components/native-chat/voice/pi-talk-status.ts
+@@ -0,0 +1,50 @@
++import { useSyncExternalStore } from 'react'
++import { createListenerSet } from '../../../../../shared/collections/listener-set'
++import type { Translate } from '@/i18n/use-translate'
++import type { PiTalkState } from '../../bots/pi-talk-call'
++import type { VoiceCallPhase } from './voice-call'
++
++export const PI_TALK_PREFIX = 'pi-talk:'
++
++// The floating bar and the group panel can trade places while the microphone stays open.
++const listeners = createListenerSet()
++let activity: PiTalkState = 'listening'
++
++export function showPiTalkActivity(next: PiTalkState): void {
++  if (activity !== next) {
++    activity = next
++    listeners.notify()
++  }
++}
++
++const snapshot = () => activity
++
++export function usePiTalkStatus(t: Translate, phase: VoiceCallPhase): string {
++  const state = useSyncExternalStore(listeners.subscribe, snapshot)
++  switch (phase === 'live' ? state : phase) {
++    case 'preparing':
++      return t('components.native-chat.piTalk.preparing', 'Checking the Pi group chat…')
++    case 'connecting':
++      return t('components.native-chat.piTalk.connecting', 'Starting Pi Talk on this Mac…')
++    case 'listening':
++      return t('components.native-chat.piTalk.listening', 'Mic on · Listening')
++    case 'hearing':
++      return t('components.native-chat.piTalk.hearing', 'Mic on · Hearing you')
++    case 'thinking':
++      return t('components.native-chat.piTalk.thinking', 'Mic on · Transcribing')
++    case 'waiting':
++      return t('components.native-chat.piTalk.waiting', 'Mic on · Waiting for Pi')
++    case 'speaking':
++      return t('components.native-chat.piTalk.speaking', 'Mic on · Pi is speaking')
++    case 'unavailable':
++      return t(
++        'components.native-chat.piTalk.unavailable',
++        'Check the Pi group chat and microphone permission.'
++      )
++    case 'error':
++      return t(
++        'components.native-chat.piTalk.error',
++        'Voice ended. Check Pi Talk on this Mac and the Mac Studio speech service.'
++      )
++  }
++}
+diff --git a/src/renderer/src/components/native-chat/voice/voice-call-label.ts b/src/renderer/src/components/native-chat/voice/voice-call-label.ts
+index fed914996..53d6733e3 100644
+--- a/src/renderer/src/components/native-chat/voice/voice-call-label.ts
++++ b/src/renderer/src/components/native-chat/voice/voice-call-label.ts
+@@ -2,7 +2,8 @@ import { useTranslate } from '@/i18n/use-translate'
+ import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
+ import { useAppStoreKey } from '@/store/use-app-store-keys'
+ import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
+-import type { VoiceCallPhase } from './voice-call'
++import { useVoiceCall, type VoiceCallPhase } from './voice-call'
++import { PI_TALK_PREFIX, usePiTalkStatus } from './pi-talk-status'
+ 
+ /** What in this window rules a call out, wherever its chat is. */
+ export function useVoiceHeldBack(): 'blocked' | 'dictating' | null {
+@@ -16,6 +17,11 @@ export function useVoiceHeldBack(): 'blocked' | 'dictating' | null {
+ 
+ export function useVoiceCallLabel(phase: VoiceCallPhase, reason?: string): string {
+   const t = useTranslate()
++  const current = useVoiceCall()
++  const piStatus = usePiTalkStatus(t, phase)
++  if (current?.key.startsWith(PI_TALK_PREFIX)) {
++    return piStatus
++  }
+   switch (phase) {
+     case 'preparing':
+       return t('components.native-chat.voice.preparing', 'Getting Codex ready…')
+diff --git a/src/renderer/src/components/native-chat/voice/voice-command.ts b/src/renderer/src/components/native-chat/voice/voice-command.ts
+new file mode 100644
+index 000000000..aa1fac939
+--- /dev/null
++++ b/src/renderer/src/components/native-chat/voice/voice-command.ts
+@@ -0,0 +1,22 @@
++import type { Translate } from '@/i18n/use-translate'
++import type { NativeChatStructuredComposerTransport } from '../composer/submit/native-chat-structured-composer-transport'
++
++export type VoiceCommand = 'talk' | 'voice'
++
++export function voiceCommand(
++  controls: NativeChatStructuredComposerTransport['voice']
++): VoiceCommand | undefined {
++  return controls && (controls.command ?? 'voice')
++}
++
++export function voiceDescription(command: VoiceCommand, t: Translate): string {
++  return command === 'talk'
++    ? t('components.native-chat.piTalk.description', 'Talk to Pi')
++    : t('components.native-chat.voice.description', 'Talk to Codex in this chat')
++}
++
++export function matchesVoiceDraft(draft: string, command?: VoiceCommand): boolean {
++  return command === 'talk'
++    ? /^\/talk\s*$/i.test(draft)
++    : command === 'voice' && /^\/voice\s*$/i.test(draft)
++}
+diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
+index 048779787..a41cb7cac 100644
+--- a/src/renderer/src/i18n/locales/en.json
++++ b/src/renderer/src/i18n/locales/en.json
+@@ -24549,6 +24549,20 @@
+       "claudeSignIn": {
+         "signingIn": "Signing in…"
+       },
++      "piTalk": {
++        "description": "Talk to Pi",
++        "notice": "This Mac transcribes your speech and posts it to the group. Mac Studio reads Pi’s replies aloud.",
++        "preparing": "Checking the Pi group chat…",
++        "connecting": "Starting Pi Talk on this Mac…",
++        "listening": "Mic on · Listening",
++        "hearing": "Mic on · Hearing you",
++        "thinking": "Mic on · Transcribing",
++        "waiting": "Mic on · Waiting for Pi",
++        "speaking": "Mic on · Pi is speaking",
++        "unavailable": "Check the Pi group chat and microphone permission.",
++        "error": "Voice ended. Check Pi Talk on this Mac and the Mac Studio speech service.",
++        "wait": "Waiting for the group chat to be ready…"
++      },
+       "voice": {
+         "description": "Talk to Codex in this chat",
+         "blocked": "Your team has disabled cloud voice.",
+diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
+index 10df03ee4..733f316ba 100644
+--- a/src/renderer/src/i18n/locales/zh-Hant.json
++++ b/src/renderer/src/i18n/locales/zh-Hant.json
+@@ -24480,6 +24480,20 @@
+       "claudeSignIn": {
+         "signingIn": "正在登入…"
+       },
++      "piTalk": {
++        "description": "與 Pi 語音對話",
++        "notice": "這台 Mac 會將語音轉成文字傳到群組。Mac Studio 會朗讀 Pi 的回覆。",
++        "preparing": "正在確認 Pi 的群組對話…",
++        "connecting": "正在這台 Mac 啟動 Pi 語音…",
++        "listening": "麥克風已開啟 · 請說話",
++        "hearing": "麥克風已開啟 · 聆聽中",
++        "thinking": "麥克風已開啟 · 辨識中",
++        "waiting": "麥克風已開啟 · 等待 Pi 回覆",
++        "speaking": "麥克風已開啟 · Pi 正在說話",
++        "unavailable": "請確認 Pi 的群組對話和麥克風權限。",
++        "error": "語音已結束。請檢查這台 Mac 的 Pi Talk 和 Mac Studio 的語音服務。",
++        "wait": "正在等候群組對話就緒…"
++      },
+       "voice": {
+         "description": "在這個聊天室與 Codex 語音對話",
+         "blocked": "你的團隊已停用雲端語音。",
+diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
+index a1f95e08a..f99aba8bd 100644
+--- a/src/renderer/src/i18n/locales/zh.json
++++ b/src/renderer/src/i18n/locales/zh.json
+@@ -23241,6 +23241,20 @@
+       "claudeSignIn": {
+         "signingIn": "正在登录…"
+       },
++      "piTalk": {
++        "description": "与 Pi 语音对话",
++        "notice": "这台 Mac 会将语音转成文字发到群组。Mac Studio 会朗读 Pi 的回复。",
++        "preparing": "正在确认 Pi 的群组对话…",
++        "connecting": "正在这台 Mac 启动 Pi 语音…",
++        "listening": "麦克风已开启 · 请说话",
++        "hearing": "麦克风已开启 · 正在聆听",
++        "thinking": "麦克风已开启 · 正在识别",
++        "waiting": "麦克风已开启 · 等待 Pi 回复",
++        "speaking": "麦克风已开启 · Pi 正在说话",
++        "unavailable": "请检查 Pi 的群组对话和麦克风权限。",
++        "error": "语音已结束。请检查这台 Mac 的 Pi Talk 和 Mac Studio 的语音服务。",
++        "wait": "正在等待群组对话就绪…"
++      },
+       "voice": {
+         "description": "在此聊天中与 Codex 语音对话",
+         "blocked": "你的团队已停用云端语音。",
+diff --git a/src/shared/bots/bot-group-command-schemas.ts b/src/shared/bots/bot-group-command-schemas.ts
+index 05dc228a6..e8ef93fa8 100644
+--- a/src/shared/bots/bot-group-command-schemas.ts
++++ b/src/shared/bots/bot-group-command-schemas.ts
+@@ -64,6 +64,8 @@ export const BotGroupSend = lazyZodSchema(() =>
+   Revision.extend({
+     threadId: Room.shape.threadId,
+     messageId: z.string().uuid(),
++    /** Reject a dictated post if its resolved audience is no longer this one Pi session. */
++    piTalkSessionId: z.string().min(1).optional(),
+     followUps: z.enum(['steer', 'queue']).optional(),
+     text: z.string().trim().max(100_000),
+     images: z
+diff --git a/src/shared/native-chat/input/commands/native-chat-orca-commands.ts b/src/shared/native-chat/input/commands/native-chat-orca-commands.ts
+index d54af61d8..7cd513c5c 100644
+--- a/src/shared/native-chat/input/commands/native-chat-orca-commands.ts
++++ b/src/shared/native-chat/input/commands/native-chat-orca-commands.ts
+@@ -1,11 +1,10 @@
+-// Orca's own `/resume`, `/usage`, `/fork` and `/voice` rows, shared by desktop and phone; each client words them.
++// Built-in command rows shared by desktop and phone. Each client supplies its own descriptions.
+ 
+ import type { SlashCommandSuggestion } from './native-chat-slash-commands'
+ 
+ export const NATIVE_CHAT_RESUME_COMMAND = 'resume'
+ 
+-/** Replace the agent's /resume catalog entry with Orca's, and its /usage, /fork and /voice with
+- *  Orca's where this chat runs them (a description is given). */
++/** Replace the agent's /resume and only the other commands this chat supports. */
+ export function withNativeChatOrcaCommands(
+   commands: readonly SlashCommandSuggestion[],
+   copy: {
+@@ -14,6 +13,7 @@ export function withNativeChatOrcaCommands(
+     usage?: string
+     fork?: string
+     voice?: string
++    talk?: string
+   }
+ ): SlashCommandSuggestion[] {
+   const resume: SlashCommandSuggestion = {
+@@ -25,7 +25,7 @@ export function withNativeChatOrcaCommands(
+     orcaOwned: true
+   }
+   let rows = [...commands]
+-  for (const name of ['usage', 'fork', 'voice'] as const) {
++  for (const name of ['usage', 'fork', 'voice', 'talk'] as const) {
+     const description = copy[name]
+     if (description !== undefined) {
+       rows = [
+diff --git a/src/shared/speech/pi-talk.ts b/src/shared/speech/pi-talk.ts
+new file mode 100644
+index 000000000..8321eb9b3
+--- /dev/null
++++ b/src/shared/speech/pi-talk.ts
+@@ -0,0 +1,12 @@
++/** The local Pi Talk audio process only. Group messages use the existing owner RPC. */
++export type PiTalkCommand = { kind: 'start' | 'stop' | 'quiet' } | { kind: 'say'; text: string }
++
++export type PiTalkEvent =
++  | { kind: 'ready' | 'error' }
++  | { kind: 'heard'; text: string }
++  | { kind: 'state'; state: 'listening' | 'hearing' | 'thinking' | 'speaking' }
++
++export type PiTalkApi = {
++  send: (id: string, command: PiTalkCommand) => Promise<void>
++  listen: (id: string, callback: (event: PiTalkEvent) => void) => () => void
++}

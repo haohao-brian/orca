@@ -111,7 +111,7 @@ export function BotGroupChat({
     roomScope,
     group,
     bots,
-    { sessions, isVisible, isFocusedGroup, tabId },
+    { sessions, isVisible, isFocusedGroup, tabId, threadId },
     (group) => apply({ kind: 'group', group: botGroupRoom(group, threadId) })
   )
   const composerRef = useRef<NativeChatComposerHandle>(null)

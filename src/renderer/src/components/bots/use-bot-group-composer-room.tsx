@@ -25,6 +25,7 @@ import { BotAvatar } from './avatars/BotAvatar'
 import { BotGroupReplyPicker } from './BotGroupReplyPicker'
 import type { BotGroupSession } from './BotGroupSessionReader'
 import { useCodexVoicePanel } from '../native-chat/voice/CodexVoice'
+import { usePiTalkPanel } from './PiTalkPanel'
 
 /** The group composer's room: `@` lists members, and who would answer the current draft. */
 export function useBotGroupComposerRoom(
@@ -36,6 +37,7 @@ export function useBotGroupComposerRoom(
     isVisible: boolean
     isFocusedGroup: boolean
     tabId: string
+    threadId?: string
   },
   onGroupChange: (group: BotGroup) => void
 ): {
@@ -128,8 +130,9 @@ export function useBotGroupComposerRoom(
   const chosenId = group?.members.find((member) => member.botId === recipientId)?.sessionId
   const chosen = chosenId ? view.sessions.get(chosenId) : undefined
   const recipient = localBots.find((bot) => bot.id === recipientId)
-  const voice = useCodexVoicePanel(
-    view.isVisible && view.isFocusedGroup,
+  const front = view.isVisible && view.isFocusedGroup
+  const codex = useCodexVoicePanel(
+    front,
     JSON.stringify([view.tabId, draftScope]),
     group && chosenId && chosen?.agent === 'codex' && recipient && !recipient.paused
       ? {
@@ -140,6 +143,20 @@ export function useBotGroupComposerRoom(
         }
       : null
   )
+  const piTalk = usePiTalkPanel(
+    front,
+    draftScope,
+    group?.hostId === 'local' &&
+      chosenId &&
+      recipient?.agent === 'pi' &&
+      !recipient.paused &&
+      (!chosen || chosen.agent === 'pi') &&
+      window.api.speech?.piTalk
+      ? { group, threadId: view.threadId, sessionId: chosenId, bot: recipient, bots: localBots }
+      : null,
+    !chosen || chosen.voiceBlocked || chosen.sendsHeld
+  )
+  const voice = piTalk.controls ? piTalk : codex
   return { room, mentionNames, chosenId, chosen, voice, localBots }
 }
 

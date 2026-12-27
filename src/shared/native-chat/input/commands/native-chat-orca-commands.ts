@@ -1,11 +1,10 @@
-// Orca's own `/resume`, `/usage`, `/fork` and `/voice` rows, shared by desktop and phone; each client words them.
+// Built-in command rows shared by desktop and phone. Each client supplies its own descriptions.
 
 import type { SlashCommandSuggestion } from './native-chat-slash-commands'
 
 export const NATIVE_CHAT_RESUME_COMMAND = 'resume'
 
-/** Replace the agent's /resume catalog entry with Orca's, and its /usage, /fork and /voice with
- *  Orca's where this chat runs them (a description is given). */
+/** Replace the agent's /resume and only the other commands this chat supports. */
 export function withNativeChatOrcaCommands(
   commands: readonly SlashCommandSuggestion[],
   copy: {
@@ -14,6 +13,7 @@ export function withNativeChatOrcaCommands(
     usage?: string
     fork?: string
     voice?: string
+    talk?: string
   }
 ): SlashCommandSuggestion[] {
   const resume: SlashCommandSuggestion = {
@@ -25,7 +25,7 @@ export function withNativeChatOrcaCommands(
     orcaOwned: true
   }
   let rows = [...commands]
-  for (const name of ['usage', 'fork', 'voice'] as const) {
+  for (const name of ['usage', 'fork', 'voice', 'talk'] as const) {
     const description = copy[name]
     if (description !== undefined) {
       rows = [

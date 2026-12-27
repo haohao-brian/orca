@@ -15,11 +15,23 @@ import type {
   SpeechTranscriptEvent
 } from '../../../shared/speech/speech-types'
 import type { PreloadApi } from '../../api-types'
+import type { PiTalkApi, PiTalkEvent } from '../../../shared/speech/pi-talk'
+
+const piTalk: PiTalkApi = {
+  send: (id, command) => ipcRenderer.invoke('speech:piTalk', id, command),
+  listen: (id, callback) =>
+    subscribeToIpc('speech:piTalkEvent', (_event, owner: string, data: PiTalkEvent) => {
+      if (owner === id) {
+        callback(data)
+      }
+    })
+}
 
 // On-device sessions get a port to the speech process, so their audio skips main.
 const audioPorts = new Map<string, MessagePort>()
 
 export const speechApi = {
+  ...(process.platform === 'darwin' ? { piTalk } : {}),
   getCatalog: (): Promise<SpeechModelManifest[]> => ipcRenderer.invoke('speech:getCatalog'),
   getModelStates: (waitForModel?: string): Promise<SpeechModelState[]> =>
     ipcRenderer.invoke('speech:getModelStates', waitForModel),

@@ -4,6 +4,7 @@ import { setRendererUiLanguage } from '@/i18n/i18n'
 import type { StructuredPromptItem } from '../../../../../shared/agent-session/view/structured-agent-session-message-projection'
 import { NativeChatStructuredPromptCard } from '../prompts/NativeChatStructuredPromptCard'
 import { NativeChatComposerTabStrip } from './controls/NativeChatComposerTabStrip'
+import { PiTalkControls } from '../../bots/PiTalkPanel'
 import { workerDockFixturePane } from '../tools/tasks/dock/worker-dock-pane-fixture'
 import {
   FindBar,
@@ -22,7 +23,7 @@ import {
 // Dev-only: everything drawn around the message box, every neighbour on, in main's order.
 // Read composer/AGENTS.md before changing the composer or anything above or below it.
 type Scene = {
-  voice?: boolean
+  voice?: boolean | 'talk'
   /** The worker island's list open instead of its folded pill. */
   open?: boolean
   /** A question card stands in for the composer, as a chat's does. */
@@ -197,6 +198,15 @@ function scene(
                   hosted: true,
                   dockTranscript: true,
                   promptReplacesComposer: true,
+                  voicePanel:
+                    voice === 'talk' ? (
+                      <PiTalkControls
+                        name="pi"
+                        active={false}
+                        onStart={() => {}}
+                        onClose={() => {}}
+                      />
+                    ) : undefined,
                   composer: <RealComposer voice={voice} />,
                   promptCard: prompt ? <PromptCard kind={prompt} /> : undefined
                 }
@@ -216,6 +226,9 @@ function scene(
 export const voice320 = scene(320, { usage: limitHit, voice: true })
 export const voice390 = scene(390, { usage: limitHit, voice: true })
 export const voice720 = scene(720, { usage: limitHit, voice: true })
+export const talk320 = scene(320, { usage: limitHit, voice: 'talk', zh: 'zh-Hant' })
+export const talk390 = scene(390, { usage: limitHit, voice: 'talk' })
+export const talk720 = scene(720, { usage: limitHit, voice: 'talk', zh: true })
 export const limit320 = scene(320, { usage: limitHit })
 export const limit390 = scene(390, { usage: limitHit })
 export const limit720 = scene(720, { usage: limitHit })

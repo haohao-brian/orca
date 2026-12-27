@@ -64,6 +64,8 @@ export const BotGroupSend = lazyZodSchema(() =>
   Revision.extend({
     threadId: Room.shape.threadId,
     messageId: z.string().uuid(),
+    /** Reject a dictated post if its resolved audience is no longer this one Pi session. */
+    piTalkSessionId: z.string().min(1).optional(),
     followUps: z.enum(['steer', 'queue']).optional(),
     text: z.string().trim().max(100_000),
     images: z

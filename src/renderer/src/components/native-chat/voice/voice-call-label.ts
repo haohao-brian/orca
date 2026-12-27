@@ -2,7 +2,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '#shared/orca-profiles/orca-cloud-team-policy'
-import type { VoiceCallPhase } from './voice-call'
+import { useVoiceCall, type VoiceCallPhase } from './voice-call'
+import { PI_TALK_PREFIX, usePiTalkStatus } from './pi-talk-status'
 
 /** What in this window rules a call out, wherever its chat is. */
 export function useVoiceHeldBack(): 'blocked' | 'dictating' | null {
@@ -16,6 +17,11 @@ export function useVoiceHeldBack(): 'blocked' | 'dictating' | null {
 
 export function useVoiceCallLabel(phase: VoiceCallPhase, reason?: string): string {
   const t = useTranslate()
+  const current = useVoiceCall()
+  const piStatus = usePiTalkStatus(t, phase)
+  if (current?.key.startsWith(PI_TALK_PREFIX)) {
+    return piStatus
+  }
   switch (phase) {
     case 'preparing':
       return t('components.native-chat.voice.preparing', 'Getting Codex ready…')

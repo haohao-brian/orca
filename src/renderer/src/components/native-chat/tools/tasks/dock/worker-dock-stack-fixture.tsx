@@ -137,12 +137,20 @@ const noop = () => {}
 const ime = { isComposing: () => false, ownsKeyDown: () => false, reset: noop, setComposing: noop }
 
 /** The real message box, so row edges are measured against what a chat draws. */
-export function RealComposer({ voice = false }: { voice?: boolean }) {
+export function RealComposer({ voice = false }: { voice?: boolean | 'talk' }) {
   return (
     <div data-native-chat-composer-scope="fixture:dock-alignment">
       <NativeChatComposerField
         draftScopeKey="fixture:dock-alignment"
-        voice={voice ? { toggle: noop, expanded: false } : undefined}
+        voice={
+          voice
+            ? {
+                toggle: noop,
+                expanded: voice === 'talk',
+                command: voice === 'talk' ? 'talk' : 'voice'
+              }
+            : undefined
+        }
         textareaRef={{ current: null }}
         draft=""
         disabled={false}
