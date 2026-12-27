@@ -5235,3 +5235,1332 @@ index dd50d7e42..5b5928517 100644
 -- 
 2.50.1 (Apple Git-155)
 
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 18:07:14 +0800
+Subject: [PATCH] fix(native-chat): keep a voice call through hidden windows
+ and page changes
+
+A call belonged to the panel that showed it, so covering the window, opening
+another app or leaving the chat hung it up.
+
+- The window now holds one call, tied to the chat it was started in. Hiding the
+  window or going to another page, chat or bot leaves it running, and it never
+  moves to another chat: a second call has to wait until the first one ends.
+- While the chat is out of sight a floating bar names the bot, shows that the
+  microphone is on and has the End button. Ending the call, dictation, pausing
+  the bot or closing the window still releases the microphone.
+- A connection that drops for a moment gets 15 seconds to come back.
+- Starting a call no longer fails while the chat is still starting, or when the
+  view is behind the chat's last run.
+- When Codex refuses or ends a call, the panel shows its reason, such as a usage
+  limit, instead of telling people to check the microphone.
+---
+ .../structured/threads/codex-voice.test.ts    |  23 +-
+ .../codex/structured/threads/codex-voice.ts   |  22 +-
+ ...agent-session-idle-provider-wakeup.test.ts |  47 +++-
+ .../structured-agent-session-voice.ts         |  34 ++-
+ ...tructured-agent-session-adapter-account.ts |   7 +-
+ .../structured-agent-session-codex-voice.ts   |   2 +-
+ src/renderer/src/App.tsx                      |   2 +
+ .../bots/use-bot-group-composer-room.tsx      |   2 +-
+ .../native-chat/voice/CodexVoice.tsx          | 202 ++++++-----------
+ .../native-chat/voice/VoiceCallBar.tsx        |  69 ++++++
+ .../native-chat/voice/codex-voice-call.ts     |  65 ++++--
+ .../native-chat/voice/voice-call-label.ts     |  41 ++++
+ .../native-chat/voice/voice-call.test.tsx     | 210 ++++++++++++++++++
+ .../native-chat/voice/voice-call.ts           | 111 +++++++++
+ src/renderer/src/i18n/locales/en.json         |   2 +
+ src/renderer/src/i18n/locales/zh-Hant.json    |   2 +
+ src/renderer/src/i18n/locales/zh.json         |   2 +
+ 17 files changed, 665 insertions(+), 178 deletions(-)
+ create mode 100644 src/renderer/src/components/native-chat/voice/VoiceCallBar.tsx
+ create mode 100644 src/renderer/src/components/native-chat/voice/voice-call-label.ts
+ create mode 100644 src/renderer/src/components/native-chat/voice/voice-call.test.tsx
+ create mode 100644 src/renderer/src/components/native-chat/voice/voice-call.ts
+
+diff --git a/src/main/codex/structured/threads/codex-voice.test.ts b/src/main/codex/structured/threads/codex-voice.test.ts
+index 743638c9b..58dfa6008 100644
+--- a/src/main/codex/structured/threads/codex-voice.test.ts
++++ b/src/main/codex/structured/threads/codex-voice.test.ts
+@@ -25,7 +25,7 @@ it('refuses to open audio against a stale lease or read-only run', async () => {
+ it('keeps replayed and foreign answers out of a live call and fences a late hang-up', async () => {
+   const connection = await fakeCodex().connect({})
+   const session = { threadId: 'current', fence: 3, connection, ended: false }
+-  const received: (string | null)[] = []
++  const received: unknown[] = []
+   const open = () => openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
+   const answer = (sdp: string, threadId = 'current') =>
+     routeCodexVoice(session, 'thread/realtime/sdp', { threadId, sdp })
+@@ -43,6 +43,19 @@ it('keeps replayed and foreign answers out of a live call and fences a late hang
+   finish()
+ })
+ 
++it('passes on why Codex refused or ended a call', async () => {
++  const connection = await fakeCodex().connect({})
++  const session = { threadId: 'current', fence: 3, connection, ended: false }
++  const received: unknown[] = []
++  openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
++  routeCodexVoice(session, 'thread/realtime/error', {
++    threadId: 'current',
++    message: 'Usage limit.'
++  })
++  routeCodexVoice(session, 'thread/realtime/closed', { threadId: 'current' })
++  expect(received).toEqual([{ error: 'Usage limit.' }])
++})
++
+ it.each(['hangup', 'error'])('waits for closed after a pending start and %s', async (reason) => {
+   const start = Promise.withResolvers<unknown>()
+   const stopping = Promise.withResolvers<void>()
+@@ -57,7 +70,7 @@ it.each(['hangup', 'error'])('waits for closed after a pending start and %s', as
+     return {}
+   }
+   const session = { threadId: 'current', fence: 2, connection, ended: false }
+-  const received: (string | null)[] = []
++  const received: unknown[] = []
+   const open = () => openCodexVoice(session, 2, 'offer', (answer) => received.push(answer))
+   const send = (method: string, sdp?: string) =>
+     routeCodexVoice(session, `thread/realtime/${method}`, { threadId: 'current', sdp })
+@@ -100,7 +113,7 @@ it.each(['refused', 'accepted'])(
+       return {}
+     }
+     const session = { threadId: 'current', fence: 3, connection, ended: false }
+-    const received: (string | null)[] = []
++    const received: unknown[] = []
+     const open = () => openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
+     const hangUp = open()
+     hangUp()
+@@ -145,7 +158,7 @@ it('does not admit a successor after a closure with an unknown stop outcome', as
+     return {}
+   }
+   const session = { threadId: 'current', fence: 3, connection, ended: false }
+-  const received: (string | null)[] = []
++  const received: unknown[] = []
+   const open = () => openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
+   open()()
+   await stopStarted.promise
+@@ -230,7 +243,7 @@ it.each(['confirmed', 'timeout', 'pending'])(
+       thread: { id: 'thread-1', source: null }
+     })
+     const other = { threadId: siblingThread, fence: 1, connection: sibling, ended: false }
+-    const received: (string | null)[] = []
++    const received: unknown[] = []
+     openCodexVoice(other, 1, 'sibling', (answer) => received.push(answer))
+     routeCodexVoice(other, 'thread/realtime/sdp', { threadId: siblingThread, sdp: 'answer' })
+     routeCodexVoice(other, 'thread/realtime/closed', { threadId: siblingThread })
+diff --git a/src/main/codex/structured/threads/codex-voice.ts b/src/main/codex/structured/threads/codex-voice.ts
+index 2fae206af..cb5b3cfd1 100644
+--- a/src/main/codex/structured/threads/codex-voice.ts
++++ b/src/main/codex/structured/threads/codex-voice.ts
+@@ -6,13 +6,14 @@ import type { CodexAppServerConnection } from '../../app-server/codex-app-server
+ import { CodexSharedServerLease } from '../../app-server/shared-servers/codex-shared-server-lease'
+ import { readRecord } from '../../app-server/codex-item-field-readers'
+ import { isCodexHistoricalReplay, isCodexSessionAuthRetired } from '../launch/codex-auth-retirement'
++import type { CodexVoiceAnswer } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-account'
+ import type { CodexSession } from '../session-lifecycle/codex-structured-session-state'
+ 
+ export type CodexVoiceState = {
+   readonly active: boolean
+   answer: (sdp: string) => void
+-  close: (confirmed?: boolean) => void
+-  stop: () => void
++  close: (confirmed?: boolean, reason?: string) => void
++  stop: (reason?: string) => void
+   retryStop: () => void
+ }
+ 
+@@ -40,7 +41,7 @@ export function routeCodexVoice(session: VoiceSession, method: string, params: u
+   if (method === 'thread/realtime/sdp' && typeof frame.sdp === 'string') {
+     session.voice.answer(frame.sdp)
+   } else if (method === 'thread/realtime/error') {
+-    session.voice.stop()
++    session.voice.stop(typeof frame.message === 'string' ? frame.message : undefined)
+   } else if (method === 'thread/realtime/closed') {
+     session.voice.close(true)
+   }
+@@ -50,7 +51,7 @@ export function openCodexVoice(
+   session: VoiceSession,
+   fence: number,
+   sdp: string,
+-  emit: (answer: string | null) => void
++  emit: (answer: CodexVoiceAnswer) => void
+ ): () => void {
+   const { connection, threadId } = session
+   if (
+@@ -80,6 +81,7 @@ export function openCodexVoice(
+   }
+   const owner = Symbol()
+   owners.set(threadId, owner)
++  const end = (reason?: string): void => emit(reason ? { error: reason } : null)
+   const releaseOwner = (): void => {
+     if (owners.get(threadId) === owner) {
+       owners.delete(threadId)
+@@ -101,7 +103,7 @@ export function openCodexVoice(
+         emit(answer)
+       }
+     },
+-    close(confirmed = false) {
++    close(confirmed = false, reason?: string) {
+       if (confirmed) {
+         closedDuringStop = true
+         if (!stopInFlight && !stopOutcomeUnknown) {
+@@ -119,18 +121,18 @@ export function openCodexVoice(
+         }
+         delete session.voice
+         if (!stopped) {
+-          emit(null)
++          end(reason)
+         }
+       }
+     },
+     // Stop addresses the whole thread. An old subscription must never stop its successor.
+-    stop() {
++    stop(reason?: string) {
+       if (session.voice !== voice || stopped) {
+         return
+       }
+       stopped = true
+       requestStop()
+-      emit(null)
++      end(reason)
+     },
+     retryStop() {
+       if (stopped) {
+@@ -194,11 +196,11 @@ export function openCodexVoice(
+     .catch((error: unknown) => {
+       // Only a provider refusal proves the start never owned the call.
+       if (isCodexAppServerRequestError(error) || isCodexAppServerUnsupportedError(error)) {
+-        voice.close(true)
++        voice.close(true, error instanceof Error ? error.message : undefined)
+       } else {
+         voice.stop()
+       }
+     })
+   session.voice = voice
+-  return voice.stop
++  return () => voice.stop()
+ }
+diff --git a/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts b/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts
+index 41fd950c5..7ca4aacbf 100644
+--- a/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts
++++ b/src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-idle-provider-wakeup.test.ts
+@@ -9,7 +9,7 @@ import {
+ import { createQueuedMessageTestRig } from './structured-agent-session-queued-message-rig.test-fixture'
+ import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'
+ 
+-it('wakes the same conversation for voice and rejects a stale call without inventing a turn', async () => {
++it('wakes the same conversation for voice from a view behind its last run, without inventing a turn', async () => {
+   let talking = false
+   let permission: 'ask' | 'full-access' = 'ask'
+   const rig = await createQueuedMessageTestRig({
+@@ -43,8 +43,10 @@ it('wakes the same conversation for voice and rejects a stale call without inven
+     const stale = target()
+     await host.releaseIdleSession(SESSION)
+     const idle = target()
+-    await expect(voice.prepare(stale, 'person')).rejects.toThrow('unavailable')
+-    const ready = await voice.prepare(idle, 'person')
++    expect(idle.fence).toBeGreaterThan(stale.fence)
++    const ahead = { ...idle, fence: idle.fence + 1 }
++    await expect(voice.prepare(ahead, 'person')).rejects.toThrow('unavailable')
++    const ready = await voice.prepare(stale, 'person')
+     expect(ready.fence).toBeGreaterThan(idle.fence)
+     expect(ready.fence).toBe(fence())
+     await expect(voice.open(idle, 'offer', () => {})).rejects.toThrow('unavailable')
+@@ -106,6 +108,45 @@ it('waits for a chat that is still starting before it prepares voice', async ()
+   }
+ })
+ 
++it('joins a start whose lease has no proven owner yet', async () => {
++  const rig = await createQueuedMessageTestRig({
++    restartable: true,
++    wrapAdapter: (provider) => ({
++      ...provider,
++      runningPermissionMode: () => 'ask',
++      openVoice: () => () => {}
++    })
++  })
++  try {
++    const { host, store } = rig
++    const { sessions } = host.collaboratorsForTests()
++    const lease = () => store.getRecord(SESSION)!.lease
++    const target = () => ({
++      sessionId: SESSION,
++      fence: lease().runtimeFence,
++      assertAccess: () => {}
++    })
++    await eventually(() => expect(sessions.get(SESSION)?.child?.phase).toBe('ready'))
++    await store.replaceSessionOptions({
++      sessionId: SESSION,
++      fence: lease().runtimeFence,
++      permissionMode: 'ask',
++      now: NOW
++    })
++    await host.releaseIdleSession(SESSION)
++
++    const acquired = rig.holdNextStart()
++    const woken = host.mutations.voice.prepare(target(), 'person')
++    await eventually(() => expect(lease().handoffStage).toBe('new-owner-proving'))
++    const joined = host.mutations.voice.prepare(target(), 'person')
++    acquired()
++    expect(await joined).toEqual({ fence: lease().runtimeFence })
++    expect(await woken).toEqual({ fence: lease().runtimeFence })
++  } finally {
++    await rig.dispose()
++  }
++})
++
+ for (const committed of [false, true]) {
+   it(`keeps a finished run's agent when the next turn ${committed ? 'commits' : 'arrives'} during early release`, async () => {
+     let injected = false
+diff --git a/src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts b/src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts
+index 2f0f44101..8aaadd800 100644
+--- a/src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts
++++ b/src/main/native-chat/agent-session-wire/operations/structured-agent-session-voice.ts
+@@ -1,6 +1,7 @@
+ import { nextAgentSessionFence } from '../../../../shared/agent-session/lifecycle/leases/agent-session-next-fence'
+ import { structuredAgentSessionImmediatePermission } from '../options/structured-agent-session-launch-permission'
+ import { waitForStructuredAgentSessionStart } from '../startup/structured-agent-session-start-readiness'
++import type { CodexVoiceAnswer } from '../providers/structured-agent-session-adapter-account'
+ import type { StructuredAgentSessionMutationContext } from './structured-agent-session-mutation-context'
+ import { selectStructuredAgentSessionOperationChild } from './structured-agent-session-operation-child'
+ import { rewindInDoubt } from './structured-agent-session-send-preparation'
+@@ -33,6 +34,15 @@ function voiceTarget(context: StructuredAgentSessionMutationContext, target: Voi
+   return { record, adapter, open: adapter.openVoice }
+ }
+ 
++/** A view can trail a run that just ended. The person asked for this chat, not for that run. */
++function currentTarget(
++  context: StructuredAgentSessionMutationContext,
++  target: VoiceTarget
++): VoiceTarget {
++  const lease = context.deps.store.getRecord(target.sessionId)?.lease
++  return { ...target, fence: Math.max(target.fence, lease?.runtimeFence ?? 0) }
++}
++
+ function readyVoice(context: StructuredAgentSessionMutationContext, target: VoiceTarget) {
+   const { record, adapter, open } = voiceTarget(context, target)
+   const current = selectStructuredAgentSessionOperationChild(context, target.sessionId)
+@@ -57,10 +67,17 @@ export function structuredAgentSessionVoice(
+       const context = getContext()
+       const { sessionId } = target
+       const claimed = await context.serialize(sessionId, async () => {
+-        const { record } = voiceTarget(context, target)
++        // A chat still starting has no selectable child, and its lease no proven owner, yet: join that
++        // start instead of refusing.
++        const starting = context.startFlights.get(sessionId)
++        if (starting) {
++          target.assertAccess()
++          return { start: starting }
++        }
++        const chat = currentTarget(context, target)
++        const { record } = voiceTarget(context, chat)
+         if (record.lease.claimStatus === 'live') {
+-          // A chat still starting has no selectable child yet; wait for that start instead of refusing.
+-          return { fence: target.fence, start: context.startFlights.get(sessionId) }
++          return { fence: chat.fence }
+         }
+         if (
+           record.lease.claimStatus !== 'released' ||
+@@ -69,7 +86,7 @@ export function structuredAgentSessionVoice(
+           throw new Error('This Codex chat cannot be resumed.')
+         }
+         // A call may follow only the lease it starts, never a later replacement.
+-        const { record: current } = voiceTarget(context, target)
++        const { record: current } = voiceTarget(context, chat)
+         if (current.lease.claimStatus !== 'released' || context.sessions.get(sessionId)?.child) {
+           throw new Error('The Codex chat changed during voice startup.')
+         }
+@@ -87,21 +104,22 @@ export function structuredAgentSessionVoice(
+           throw new Error('Could not resume Codex for voice.')
+         }
+       }
++      const fence = claimed.fence ?? currentTarget(context, target).fence
+       const current = selectStructuredAgentSessionOperationChild(context, sessionId)
+       if (
+         !current.ok ||
+         !current.child ||
+-        current.child.fence !== claimed.fence ||
++        current.child.fence !== fence ||
+         (current.readiness && (await current.readiness.wait(15_000)) !== 'ready')
+       ) {
+         throw new Error('Codex is not ready for voice.')
+       }
+       return context.serialize(sessionId, async () => {
+-        readyVoice(context, { ...target, fence: claimed.fence })
+-        return { fence: claimed.fence }
++        readyVoice(context, { ...target, fence })
++        return { fence }
+       })
+     },
+-    open(target: VoiceTarget, sdp: string, emit: (answer: string | null) => void) {
++    open(target: VoiceTarget, sdp: string, emit: (answer: CodexVoiceAnswer) => void) {
+       const context = getContext()
+       return context.serialize(target.sessionId, async () => {
+         const open = readyVoice(context, target)
+diff --git a/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-account.ts b/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-account.ts
+index 7f239f96d..7ae4bb484 100644
+--- a/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-account.ts
++++ b/src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-account.ts
+@@ -24,13 +24,16 @@ export type StructuredAgentSessionAdapterAccount = {
+   forgetAtRestHistory?(sessionId: string): void
+ }
+ 
++/** The provider's SDP answer; anything else ends the stream, with the provider's reason if it gave one. */
++export type CodexVoiceAnswer = string | null | { error: string }
++
+ type StructuredAgentSessionAdapterVoice = {
+-  /** WebRTC signaling only. A null answer ends the stream. */
++  /** WebRTC signaling only. */
+   openVoice?(
+     sessionId: string,
+     fence: number,
+     sdp: string,
+-    emit: (answer: string | null) => void
++    emit: (answer: CodexVoiceAnswer) => void
+   ): () => void
+   hasActiveVoice?(sessionId: string): boolean
+ }
+diff --git a/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-codex-voice.ts b/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-codex-voice.ts
+index f5121518c..d20f107b1 100644
+--- a/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-codex-voice.ts
++++ b/src/main/runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-codex-voice.ts
+@@ -72,7 +72,7 @@ export const CODEX_VOICE_METHOD = defineStreamingMethod({
+         (answer) => {
+           if (!stream.isClosed()) {
+             emit(answer)
+-            if (answer === null) {
++            if (typeof answer !== 'string') {
+               stream.close()
+             }
+           }
+diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
+index 63af366d8..da35a70ad 100644
+--- a/src/renderer/src/App.tsx
++++ b/src/renderer/src/App.tsx
+@@ -1,3 +1,4 @@
++import { VoiceCallBar } from './components/native-chat/voice/VoiceCallBar'
+ import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
+ import { useCallback, useEffect, useLayoutEffect } from 'react'
+ import { createPortal } from 'react-dom'
+@@ -213,6 +214,7 @@ function App(): React.JSX.Element {
+             <PlainSshTerminalPanels />
+             <PluginShotReplayMount />
+             <PluginUpdateReviewHost />
++            <VoiceCallBar />
+           </>
+         )}
+         {createPortal(
+diff --git a/src/renderer/src/components/bots/use-bot-group-composer-room.tsx b/src/renderer/src/components/bots/use-bot-group-composer-room.tsx
+index 3e4bca02d..29060cf46 100644
+--- a/src/renderer/src/components/bots/use-bot-group-composer-room.tsx
++++ b/src/renderer/src/components/bots/use-bot-group-composer-room.tsx
+@@ -133,7 +133,7 @@ export function useBotGroupComposerRoom(
+     JSON.stringify([view.tabId, draftScope]),
+     group && chosenId && chosen?.agent === 'codex' && recipient && !recipient.paused
+       ? {
+-          name: recipient.name,
++          bot: recipient,
+           target: botTarget(group),
+           sessionId: chosenId,
+           fence: chosen.voiceBlocked || chosen.sendsHeld ? null : chosen.fence
+diff --git a/src/renderer/src/components/native-chat/voice/CodexVoice.tsx b/src/renderer/src/components/native-chat/voice/CodexVoice.tsx
+index 9b3acfe92..81e9c6230 100644
+--- a/src/renderer/src/components/native-chat/voice/CodexVoice.tsx
++++ b/src/renderer/src/components/native-chat/voice/CodexVoice.tsx
+@@ -1,17 +1,23 @@
+-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
++import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
+ import { Button } from '@/components/ui/button'
+ import { useTranslate } from '@/i18n/use-translate'
++import { botRefKey } from '@/lib/bot-hosts'
+ import { useAppStoreKey } from '@/store/use-app-store-keys'
+-import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
+-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
+-import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+-import { connectCodexVoice, type VoiceChat } from './codex-voice-call'
++import { callCodex, type VoiceChat } from './codex-voice-call'
++import {
++  endVoiceCall,
++  startVoiceCall,
++  useShowsVoiceCall,
++  useVoiceCall,
++  voiceCallActive
++} from './voice-call'
++import { useVoiceCallLabel, useVoiceHeldBack } from './voice-call-label'
+ import type { Bot } from '../../../../../shared/bot-types'
+ import type { NativeChatStructuredViewProps } from '../native-chat-view-types'
+ import type { NativeChatStructuredComposerTransport } from '../composer/submit/native-chat-structured-composer-transport'
+ import type { useStructuredAgentSessionHostExecution } from '../session/status/structured-agent-session-status-hooks'
+ 
+-type Destination = Omit<VoiceChat, 'fence'> & { name: string; fence: number | null }
++type Destination = Omit<VoiceChat, 'fence'> & { bot: Bot; fence: number | null }
+ 
+ export function useBotChatVoice(
+   pane: Pick<
+@@ -27,7 +33,7 @@ export function useBotChatVoice(
+     pane.tabId,
+     bot && !bot.paused && pane.agent === 'codex' && !execution.stagedTargetSelection
+       ? {
+-          name: bot.name,
++          bot,
+           sessionId: pane.sessionId,
+           target: pane.target,
+           fence: execution.stopping ? null : fence
+@@ -36,28 +42,41 @@ export function useBotChatVoice(
+   )
+ }
+ 
++/**
++ * The voice panel of the chat in view. Leaving the view closes an unused panel but not a call: the
++ * call stays with its own chat, and `VoiceCallBar` shows it until a panel for that chat is back.
++ */
+ export function useCodexVoicePanel(front: boolean, view: string, destination: Destination | null) {
+-  const key = destination ? JSON.stringify([view, destination.sessionId, destination.target]) : null
++  const call = useVoiceCall()
++  const chat = destination ? JSON.stringify([destination.sessionId, destination.target]) : null
++  const key = chat === null ? null : JSON.stringify([view, chat])
+   const [opened, setOpened] = useState<string | null>(null)
+-  const visible = front && key !== null && opened === key
+-  const close = useCallback(() => setOpened(null), [])
++  const asked = front && key !== null && opened === key
++  const calling = call !== null && call.key === chat
++  const visible = asked || (front && calling)
+   useLayoutEffect(() => {
+-    if (opened !== null && !visible) {
+-      close()
++    if (opened !== null && !asked) {
++      setOpened(null)
+     }
+-  }, [opened, visible, close])
++  }, [opened, asked])
++  const close = useCallback(() => {
++    setOpened(null)
++    if (calling) {
++      endVoiceCall()
++    }
++  }, [calling])
+   const controls = useMemo(
+     () =>
+       key === null
+         ? undefined
+         : {
+-            toggle: () => setOpened((shown) => (shown === key ? null : key)),
++            toggle: () => (visible ? close() : setOpened(key)),
+             expanded: visible
+           },
+-    [key, visible]
++    [key, visible, close]
+   )
+   const panel = (transport: NativeChatStructuredComposerTransport) => {
+-    if (!visible || !destination) {
++    if (!visible || !destination || chat === null) {
+       return null
+     }
+     const unavailable =
+@@ -66,6 +85,7 @@ export function useCodexVoicePanel(front: boolean, view: string, destination: De
+       <CodexVoice
+         key={key}
+         {...destination}
++        chat={chat}
+         fence={unavailable ? null : destination.fence}
+         onClose={close}
+       />
+@@ -75,144 +95,58 @@ export function useCodexVoicePanel(front: boolean, view: string, destination: De
+ }
+ 
+ function CodexVoice({
+-  name,
++  bot,
++  chat,
+   sessionId,
+   target,
+   fence,
+   onClose
+ }: Destination & {
++  chat: string
+   onClose: () => void
+ }): React.JSX.Element {
+   const t = useTranslate()
+-  const blocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.cloudVoice)
+-  const dictating = useAppStoreKey(
+-    'dictationState',
+-    (s) => s === 'starting' || s === 'listening' || s === 'stopping'
+-  )
+   const microphone = useAppStoreKey('settings', (s) => s?.voice)
+-  const call = useRef<{ controller: AbortController; fence: number | null } | null>(null)
+-  const [state, setState] = useState<
+-    'ready' | 'preparing' | 'unavailable' | 'connecting' | 'live' | 'error'
+-  >('ready')
+-  const unavailable = blocked || dictating || fence === null
++  const heldBack = useVoiceHeldBack()
++  const current = useVoiceCall()
++  const call = current?.key === chat ? current : null
++  const active = voiceCallActive(call)
++  const elsewhere = !call && voiceCallActive(current) ? current.name : null
++  const phaseLabel = useVoiceCallLabel(call?.phase ?? 'unavailable', call?.reason)
++  useShowsVoiceCall(call !== null)
+ 
+-  useLayoutEffect(() => {
+-    const stop = (): void => {
+-      call.current?.controller.abort()
+-      call.current = null
+-    }
+-    const hide = (): void => {
+-      if (document.hidden) {
+-        stop()
+-        onClose()
+-      }
+-    }
+-    if (unavailable) {
+-      stop()
+-      setState('ready')
+-    }
+-    document.addEventListener('visibilitychange', hide)
+-    window.addEventListener('pagehide', stop)
+-    return () => {
+-      document.removeEventListener('visibilitychange', hide)
+-      window.removeEventListener('pagehide', stop)
+-      stop()
+-    }
+-  }, [unavailable, onClose])
+-
+-  useLayoutEffect(() => {
+-    // During wake-up the view can still be catching up to the newly acquired fence.
+-    const active = call.current
+-    if (active && active.fence !== null && fence !== null && fence > active.fence) {
+-      active.controller.abort()
+-      call.current = null
+-      setState('unavailable')
+-    }
+-  }, [fence, state])
+-
+-  const start = async (): Promise<void> => {
+-    if (unavailable || document.hidden || call.current) {
+-      return
+-    }
+-    const controller = new AbortController()
+-    call.current = { controller, fence: null }
+-    setState('preparing')
+-    const fail = (): void => {
+-      if (!controller.signal.aborted) {
+-        controller.abort()
+-        call.current = null
+-        setState('error')
+-      }
+-    }
+-    try {
+-      const ready = await callRuntimeRpc<{ fence: number }>(
+-        target,
+-        'agentSession.prepareCodexVoice',
+-        { sessionId, fence },
+-        { signal: controller.signal, abortableLocal: true, timeoutMs: 40_000 }
++  const start = (): void => {
++    if (heldBack === null && elsewhere === null && fence !== null && !document.hidden) {
++      startVoiceCall({ key: chat, name: bot.name, bot: botRefKey(bot) }, (link) =>
++        callCodex({ sessionId, target, fence }, microphone, link)
+       )
+-      if (controller.signal.aborted || call.current?.controller !== controller) {
+-        return
+-      }
+-      if (!Number.isSafeInteger(ready.fence) || ready.fence < fence) {
+-        throw new Error('Invalid voice session.')
+-      }
+-      call.current.fence = ready.fence
+-      setState('connecting')
+-      void connectCodexVoice(
+-        { sessionId, target, fence: ready.fence },
+-        microphone,
+-        controller.signal,
+-        () => {
+-          if (!controller.signal.aborted) {
+-            setState('live')
+-          }
+-        },
+-        fail
+-      ).catch(fail)
+-    } catch {
+-      if (!controller.signal.aborted) {
+-        controller.abort()
+-        call.current = null
+-        setState('unavailable')
+-      }
+     }
+   }
+ 
+-  const active = state === 'preparing' || state === 'connecting' || state === 'live'
+-  const label = blocked
+-    ? t('components.native-chat.voice.blocked', 'Your team has disabled cloud voice.')
+-    : dictating
+-      ? t('components.native-chat.voice.dictating', 'End dictation first.')
+-      : fence === null || state === 'unavailable'
+-        ? t(
+-            'components.native-chat.voice.offline',
+-            'Codex is not ready. Check the chat connection and permissions, then try again.'
+-          )
+-        : state === 'preparing'
+-          ? t('components.native-chat.voice.preparing', 'Getting Codex ready…')
+-          : state === 'error'
+-            ? t(
+-                'components.native-chat.voice.error',
+-                'Voice ended. Check your microphone and connection, then try again.'
+-              )
+-            : state === 'connecting'
+-              ? t('components.native-chat.voice.connecting', 'Connecting to Codex…')
+-              : state === 'live'
+-                ? t('components.native-chat.voice.live', 'Codex voice · Mic on')
+-                : t(
+-                    'components.native-chat.voice.notice',
+-                    'Codex voice sends your audio to OpenAI.'
+-                  )
++  const label = active
++    ? phaseLabel
++    : heldBack === 'blocked'
++      ? t('components.native-chat.voice.blocked', 'Your team has disabled cloud voice.')
++      : heldBack === 'dictating'
++        ? t('components.native-chat.voice.dictating', 'End dictation first.')
++        : elsewhere !== null
++          ? t(
++              'components.native-chat.voice.elsewhere',
++              'You are talking to {{name}}. End that call first.',
++              { name: elsewhere }
++            )
++          : call || fence === null
++            ? phaseLabel
++            : t('components.native-chat.voice.notice', 'Codex voice sends your audio to OpenAI.')
+ 
+   return (
+     <div className="mx-auto w-full max-w-(--chat-content-max-width) shrink-0 px-3 pt-2 sm:px-4">
+       <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 py-1 pr-1 pl-3 text-sm">
+         <span role="status" className="min-w-0 flex-1 break-words">
+-          <strong className="font-medium">{name}</strong> · {label}
++          <strong className="font-medium">{bot.name}</strong> · {label}
+         </span>
+-        {!active && !unavailable && (
+-          <Button type="button" size="sm" onClick={() => void start()}>
++        {!active && heldBack === null && elsewhere === null && fence !== null && (
++          <Button type="button" size="sm" onClick={start}>
+             {t('components.native-chat.voice.start', 'Start voice')}
+           </Button>
+         )}
+diff --git a/src/renderer/src/components/native-chat/voice/VoiceCallBar.tsx b/src/renderer/src/components/native-chat/voice/VoiceCallBar.tsx
+new file mode 100644
+index 000000000..c62cbfba5
+--- /dev/null
++++ b/src/renderer/src/components/native-chat/voice/VoiceCallBar.tsx
+@@ -0,0 +1,69 @@
++import { useEffect } from 'react'
++import { AudioLines } from 'lucide-react'
++import { Button } from '@/components/ui/button'
++import { useTranslate } from '@/i18n/use-translate'
++import { useBots } from '@/lib/bot-catalog'
++import { botRefKey } from '@/lib/bot-hosts'
++import { cn } from '@/lib/class-names'
++import { useVoiceCallLabel, useVoiceHeldBack } from './voice-call-label'
++import {
++  endVoiceCall,
++  useVoiceCall,
++  useVoiceCallPanelShown,
++  voiceCallActive,
++  type VoiceCall
++} from './voice-call'
++
++/** Keeps the running call in sight, with its End button, wherever its chat is not on screen. */
++export function VoiceCallBar(): React.JSX.Element | null {
++  const call = useVoiceCall()
++  return call ? <RunningVoiceCall call={call} /> : null
++}
++
++function RunningVoiceCall({ call }: { call: VoiceCall }): React.JSX.Element | null {
++  const t = useTranslate()
++  const label = useVoiceCallLabel(call.phase, call.reason)
++  const heldBack = useVoiceHeldBack() !== null
++  const paused = useBots().some((bot) => bot.paused && botRefKey(bot) === call.bot)
++  const active = voiceCallActive(call)
++  const panelShown = useVoiceCallPanelShown()
++
++  useEffect(() => {
++    if (active && (heldBack || paused)) {
++      endVoiceCall()
++    }
++  }, [active, heldBack, paused])
++  useEffect(() => {
++    window.addEventListener('pagehide', endVoiceCall)
++    return () => window.removeEventListener('pagehide', endVoiceCall)
++  }, [])
++
++  if (panelShown) {
++    return null
++  }
++  return (
++    <div
++      data-voice-call-bar=""
++      className="fixed top-20 left-1/2 z-50 flex max-w-[min(440px,calc(100vw-2rem))] -translate-x-1/2 items-center gap-2 rounded-[20px] border border-border bg-popover/95 py-1 pr-1 pl-3 text-sm text-popover-foreground shadow-floating backdrop-blur"
++    >
++      <AudioLines
++        aria-hidden
++        className={cn('size-4 shrink-0', active ? 'text-destructive' : 'text-muted-foreground')}
++      />
++      <span role="status" className="min-w-0 flex-1 break-words">
++        <strong className="font-medium">{call.name}</strong> · {label}
++      </span>
++      <Button
++        type="button"
++        size="sm"
++        variant="outline"
++        className="rounded-full"
++        onClick={endVoiceCall}
++      >
++        {active
++          ? t('components.native-chat.voice.end', 'End voice')
++          : t('components.native-chat.voice.close', 'Close')}
++      </Button>
++    </div>
++  )
++}
+diff --git a/src/renderer/src/components/native-chat/voice/codex-voice-call.ts b/src/renderer/src/components/native-chat/voice/codex-voice-call.ts
+index 2a6c44c6c..8c5138b10 100644
+--- a/src/renderer/src/components/native-chat/voice/codex-voice-call.ts
++++ b/src/renderer/src/components/native-chat/voice/codex-voice-call.ts
+@@ -1,4 +1,5 @@
+ import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
++import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+ import { subscribeRuntimeRpc } from '@/runtime/rpc/subscriptions/runtime-rpc-subscribe'
+ import type { VoiceSettings } from '../../../../../shared/speech/speech-types'
+ import {
+@@ -6,16 +7,46 @@ import {
+   listVoiceMicrophoneDevices,
+   resolveMicrophoneDevice
+ } from '@/components/dictation/microphone-devices'
++import type { VoiceCallLink } from './voice-call'
+ 
+ export type VoiceChat = { target: RuntimeClientTarget; sessionId: string; fence: number }
+ 
+-export async function connectCodexVoice(
++// A changed network or a waking Mac drops the connection for a moment; WebRTC usually restores it.
++const RECONNECT_MS = 15_000
++
++/** Wakes the chat's Codex if it is idle, then connects the microphone and speaker to it. */
++export async function callCodex(
++  chat: VoiceChat,
++  microphone: VoiceSettings | undefined,
++  link: VoiceCallLink
++): Promise<void> {
++  const ready = await callRuntimeRpc<{ fence: number }>(
++    chat.target,
++    'agentSession.prepareCodexVoice',
++    { sessionId: chat.sessionId, fence: chat.fence },
++    { signal: link.signal, abortableLocal: true, timeoutMs: 40_000 }
++  )
++  if (link.signal.aborted) {
++    return
++  }
++  if (!Number.isSafeInteger(ready.fence) || ready.fence < chat.fence) {
++    throw new Error('Invalid voice session.')
++  }
++  link.connecting()
++  await connectCodexVoice({ ...chat, fence: ready.fence }, microphone, link)
++}
++
++function refusal(answer: unknown): string | undefined {
++  const error = typeof answer === 'object' && answer && 'error' in answer ? answer.error : null
++  return typeof error === 'string' ? error.trim().slice(0, 300) : undefined
++}
++
++async function connectCodexVoice(
+   chat: VoiceChat,
+   microphone: VoiceSettings | undefined,
+-  signal: AbortSignal,
+-  connected: () => void,
+-  fail: () => void
++  { signal, live, fail }: VoiceCallLink
+ ): Promise<void> {
++  const drop = (): void => fail()
+   const permission = await window.api.developerPermissions.request({ id: 'microphone' })
+   if (signal.aborted) {
+     return
+@@ -51,15 +82,17 @@ export async function connectCodexVoice(
+   if (!mic || mic.readyState === 'ended') {
+     throw new Error('No microphone')
+   }
+-  mic.onended = fail
++  mic.onended = drop
+ 
+   const peer = new RTCPeerConnection()
+   const audio = new Audio()
+-  const timeout = setTimeout(fail, 25000)
++  const timeout = setTimeout(drop, 25000)
++  let reconnecting: ReturnType<typeof setTimeout> | undefined
+   signal.addEventListener(
+     'abort',
+     () => {
+       clearTimeout(timeout)
++      clearTimeout(reconnecting)
+       peer.close()
+       audio.pause()
+       audio.srcObject = null
+@@ -69,16 +102,20 @@ export async function connectCodexVoice(
+   peer.onconnectionstatechange = () => {
+     if (peer.connectionState === 'connected') {
+       clearTimeout(timeout)
+-      connected()
+-    } else if (peer.connectionState === 'failed' || peer.connectionState === 'disconnected') {
++      clearTimeout(reconnecting)
++      live()
++    } else if (peer.connectionState === 'disconnected') {
++      clearTimeout(reconnecting)
++      reconnecting = setTimeout(drop, RECONNECT_MS)
++    } else if (peer.connectionState === 'failed') {
+       fail()
+     }
+   }
+   peer.ontrack = ({ track }) => {
+     if (!signal.aborted && track.kind === 'audio') {
+-      track.onended = fail
++      track.onended = drop
+       audio.srcObject = new MediaStream([track])
+-      void audio.play().catch(fail)
++      void audio.play().catch(drop)
+     }
+   }
+   peer.addTrack(mic, stream)
+@@ -95,13 +132,13 @@ export async function connectCodexVoice(
+     {
+       onEvent: (answer) => {
+         if (typeof answer !== 'string') {
+-          fail()
++          fail(refusal(answer))
+         } else if (!signal.aborted) {
+-          void peer.setRemoteDescription({ type: 'answer', sdp: answer }).catch(fail)
++          void peer.setRemoteDescription({ type: 'answer', sdp: answer }).catch(drop)
+         }
+       },
+-      onClose: fail,
+-      onError: fail
++      onClose: drop,
++      onError: drop
+     }
+   )
+   if (signal.aborted) {
+diff --git a/src/renderer/src/components/native-chat/voice/voice-call-label.ts b/src/renderer/src/components/native-chat/voice/voice-call-label.ts
+new file mode 100644
+index 000000000..fed914996
+--- /dev/null
++++ b/src/renderer/src/components/native-chat/voice/voice-call-label.ts
+@@ -0,0 +1,41 @@
++import { useTranslate } from '@/i18n/use-translate'
++import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
++import { useAppStoreKey } from '@/store/use-app-store-keys'
++import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
++import type { VoiceCallPhase } from './voice-call'
++
++/** What in this window rules a call out, wherever its chat is. */
++export function useVoiceHeldBack(): 'blocked' | 'dictating' | null {
++  const blocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.cloudVoice)
++  const dictating = useAppStoreKey(
++    'dictationState',
++    (s) => s === 'starting' || s === 'listening' || s === 'stopping'
++  )
++  return blocked ? 'blocked' : dictating ? 'dictating' : null
++}
++
++export function useVoiceCallLabel(phase: VoiceCallPhase, reason?: string): string {
++  const t = useTranslate()
++  switch (phase) {
++    case 'preparing':
++      return t('components.native-chat.voice.preparing', 'Getting Codex ready…')
++    case 'connecting':
++      return t('components.native-chat.voice.connecting', 'Connecting to Codex…')
++    case 'live':
++      return t('components.native-chat.voice.live', 'Codex voice · Mic on')
++    case 'unavailable':
++      return t(
++        'components.native-chat.voice.offline',
++        'Codex is not ready. Check the chat connection and permissions, then try again.'
++      )
++    case 'error':
++      return reason
++        ? t('components.native-chat.voice.refused', 'Voice ended. Codex says: {{reason}}', {
++            reason
++          })
++        : t(
++            'components.native-chat.voice.error',
++            'Voice ended. Check your microphone and connection, then try again.'
++          )
++  }
++}
+diff --git a/src/renderer/src/components/native-chat/voice/voice-call.test.tsx b/src/renderer/src/components/native-chat/voice/voice-call.test.tsx
+new file mode 100644
+index 000000000..0fd8349ea
+--- /dev/null
++++ b/src/renderer/src/components/native-chat/voice/voice-call.test.tsx
+@@ -0,0 +1,210 @@
++// @vitest-environment happy-dom
++import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
++import { useSyncExternalStore } from 'react'
++import { afterEach, beforeEach, expect, it, vi } from 'vitest'
++import type * as BotCatalog from '@/lib/bot-catalog'
++import { useAppStore } from '@/store'
++import { makeTestBot } from '../../../../../shared/bots/bot.test-fixture'
++import type { Bot } from '../../../../../shared/bot-types'
++import type { NativeChatStructuredComposerTransport } from '../composer/submit/native-chat-structured-composer-transport'
++import type { VoiceCallLink } from './voice-call'
++
++const seen = vi.hoisted(() => ({ calls: [] as { sessionId: string; link: VoiceCallLink }[] }))
++const catalog = vi.hoisted(() => {
++  const listeners = new Set<() => void>()
++  let bots: unknown[] = []
++  return {
++    subscribe: (listener: () => void) => {
++      listeners.add(listener)
++      return () => void listeners.delete(listener)
++    },
++    read: () => bots,
++    set: (next: unknown[]) => {
++      bots = next
++      listeners.forEach((listener) => listener())
++    }
++  }
++})
++vi.mock('./codex-voice-call', () => ({
++  callCodex: (chat: { sessionId: string }, _microphone: unknown, link: VoiceCallLink) => {
++    seen.calls.push({ sessionId: chat.sessionId, link })
++    return Promise.resolve()
++  }
++}))
++vi.mock('@/lib/bot-catalog', async (original) => ({
++  ...(await original<typeof BotCatalog>()),
++  useBots: () => useSyncExternalStore(catalog.subscribe, catalog.read)
++}))
++
++import { useCodexVoicePanel } from './CodexVoice'
++import { endVoiceCall } from './voice-call'
++import { VoiceCallBar } from './VoiceCallBar'
++
++const ada = makeTestBot({ id: 'ada', name: 'Ada' })
++const bob = makeTestBot({ id: 'bob', name: 'Bob' })
++const transport = {} as NativeChatStructuredComposerTransport
++
++function Chat({ bot, front = true, fence = 1 }: { bot: Bot; front?: boolean; fence?: number }) {
++  const voice = useCodexVoicePanel(front, `tab-${bot.id}`, {
++    bot,
++    sessionId: `session-${bot.id}`,
++    target: { kind: 'local' },
++    fence
++  })
++  return (
++    <section>
++      <button type="button" onClick={voice.controls?.toggle}>
++        Voice {bot.name}
++      </button>
++      {voice.panel(transport)}
++    </section>
++  )
++}
++
++const bar = () => document.querySelector('[data-voice-call-bar]')
++const status = () => screen.queryAllByRole('status').map((node) => node.textContent)
++const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
++const hide = (hidden: boolean) => {
++  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
++  act(() => void document.dispatchEvent(new Event('visibilitychange')))
++}
++
++/** The chat on screen, or another page when there is none. */
++function show(chat: React.ReactNode) {
++  const page = (next: React.ReactNode) => (
++    <>
++      {next}
++      <VoiceCallBar />
++    </>
++  )
++  const view = render(page(chat))
++  return (next: React.ReactNode) => view.rerender(page(next))
++}
++
++function talk(bot: Bot) {
++  press(`Voice ${bot.name}`)
++  press('Start voice')
++  const call = seen.calls.at(-1)!
++  act(() => {
++    call.link.connecting()
++    call.link.live()
++  })
++  return call
++}
++
++beforeEach(() => {
++  seen.calls = []
++  catalog.set([ada, bob])
++  hide(false)
++})
++afterEach(() => {
++  act(endVoiceCall)
++  cleanup()
++  useAppStore.setState({ dictationState: 'idle' })
++  Reflect.deleteProperty(document, 'hidden')
++})
++
++it('keeps the call through a hidden window, another page, and the way back', () => {
++  const go = show(<Chat bot={ada} />)
++  const call = talk(ada)
++  expect(status()).toEqual(['Ada · Codex voice · Mic on'])
++  expect(bar()).toBeNull()
++
++  hide(true)
++  act(() => void window.dispatchEvent(new Event('blur')))
++  expect(call.link.signal.aborted).toBe(false)
++  hide(false)
++
++  go(<p>Tasks</p>)
++  expect(call.link.signal.aborted).toBe(false)
++  expect(bar()?.textContent).toContain('Ada · Codex voice · Mic on')
++
++  go(<Chat bot={ada} fence={2} />)
++  expect(bar()).toBeNull()
++  expect(status()).toEqual(['Ada · Codex voice · Mic on'])
++  expect(call.link.signal.aborted).toBe(false)
++  expect(seen.calls).toHaveLength(1)
++
++  press('End voice')
++  expect(call.link.signal.aborted).toBe(true)
++  expect(status()).toEqual([])
++})
++
++it('never moves the call to another chat', () => {
++  const go = show(<Chat bot={ada} />)
++  const call = talk(ada)
++  go(<Chat key="bob" bot={bob} />)
++  press('Voice Bob')
++  expect(screen.queryByRole('button', { name: 'Start voice' })).toBeNull()
++  expect(status()).toContain('Bob · You are talking to Ada. End that call first.')
++  expect(bar()?.textContent).toContain('Ada')
++  expect(call.link.signal.aborted).toBe(false)
++  expect(seen.calls.map((c) => c.sessionId)).toEqual(['session-ada'])
++
++  press('End voice')
++  expect(call.link.signal.aborted).toBe(true)
++  expect(bar()).toBeNull()
++  press('Start voice')
++  expect(seen.calls.map((c) => c.sessionId)).toEqual(['session-ada', 'session-bob'])
++})
++
++it('releases the microphone from the bar on another page', () => {
++  const go = show(<Chat bot={ada} />)
++  const call = talk(ada)
++  go(<p>Settings</p>)
++  press('End voice')
++  expect(call.link.signal.aborted).toBe(true)
++  expect(bar()).toBeNull()
++})
++
++it('says so when the call drops while its chat is out of sight', () => {
++  const go = show(<Chat bot={ada} />)
++  const call = talk(ada)
++  go(<p>Settings</p>)
++  act(() => call.link.fail())
++  expect(call.link.signal.aborted).toBe(true)
++  expect(bar()?.textContent).toContain('Voice ended.')
++  press('Close')
++  expect(bar()).toBeNull()
++})
++
++it('shows why Codex ended the call', () => {
++  show(<Chat bot={ada} />)
++  const call = talk(ada)
++  act(() => call.link.fail('Usage limit reached. Try again at 9:48 PM.'))
++  expect(status()).toEqual([
++    'Ada · Voice ended. Codex says: Usage limit reached. Try again at 9:48 PM.'
++  ])
++  press('Start voice')
++  expect(seen.calls).toHaveLength(2)
++  expect(status()).toEqual(['Ada · Getting Codex ready…'])
++})
++
++it.each([
++  ['dictation starts', () => useAppStore.setState({ dictationState: 'starting' })],
++  ['the window goes away', () => void window.dispatchEvent(new Event('pagehide'))]
++])('ends the call when %s', (_name, happen) => {
++  show(<Chat bot={ada} />)
++  const call = talk(ada)
++  act(happen)
++  expect(call.link.signal.aborted).toBe(true)
++})
++
++it('ends the call when its bot is paused, wherever the user is', () => {
++  const go = show(<Chat bot={ada} />)
++  const call = talk(ada)
++  go(<p>Tasks</p>)
++  act(() => catalog.set([ada, { ...bob, paused: true }]))
++  expect(call.link.signal.aborted).toBe(false)
++  act(() => catalog.set([{ ...ada, paused: true }, bob]))
++  expect(call.link.signal.aborted).toBe(true)
++})
++
++it('closes an unused panel when its chat leaves the screen', () => {
++  const go = show(<Chat bot={ada} />)
++  press('Voice Ada')
++  go(<Chat bot={ada} front={false} />)
++  go(<Chat bot={ada} />)
++  expect(status()).toEqual([])
++  expect(seen.calls).toEqual([])
++})
+diff --git a/src/renderer/src/components/native-chat/voice/voice-call.ts b/src/renderer/src/components/native-chat/voice/voice-call.ts
+new file mode 100644
+index 000000000..e38008125
+--- /dev/null
++++ b/src/renderer/src/components/native-chat/voice/voice-call.ts
+@@ -0,0 +1,111 @@
++// The window's one voice call. It belongs to the chat it was started in, not to that chat's view, so
++// switching pages, tabs or apps leaves it running until someone ends it or the chat itself ends it.
++import { useLayoutEffect, useSyncExternalStore } from 'react'
++import { createListenerSet } from '../../../../../shared/collections/listener-set'
++
++export type VoiceCallPhase = 'preparing' | 'connecting' | 'live' | 'unavailable' | 'error'
++export type VoiceCallChat = {
++  /** The conversation, whichever view shows it. */
++  key: string
++  name: string
++  /** Its bot (`botRefKey`): pausing the bot ends the call. */
++  bot: string
++}
++export type VoiceCall = VoiceCallChat & {
++  phase: VoiceCallPhase
++  /** Why it ended, in the provider's words, when it gave any. */
++  reason?: string
++}
++
++/** What a provider reports while it connects. Aborting `signal` must release the microphone. */
++export type VoiceCallLink = {
++  signal: AbortSignal
++  connecting: () => void
++  live: () => void
++  fail: (reason?: string) => void
++}
++
++const listeners = createListenerSet()
++let call: VoiceCall | null = null
++let running: AbortController | null = null
++let panels = 0
++
++function publish(next: VoiceCall | null): void {
++  call = next
++  listeners.notify()
++}
++
++export function voiceCallActive(current: VoiceCall | null): current is VoiceCall {
++  return current !== null && current.phase !== 'unavailable' && current.phase !== 'error'
++}
++
++/** Starts a call unless one is already running: the microphone never moves to another chat by itself. */
++export function startVoiceCall(
++  chat: VoiceCallChat,
++  connect: (link: VoiceCallLink) => Promise<void>
++): void {
++  if (running) {
++    return
++  }
++  const controller = new AbortController()
++  running = controller
++  let phase: VoiceCallPhase = 'preparing'
++  const move = (next: VoiceCallPhase, reason?: string): void => {
++    if (running === controller) {
++      phase = next
++      publish({ ...chat, phase, reason })
++    }
++  }
++  const fail = (reason?: string): void => {
++    if (running === controller) {
++      move(phase === 'preparing' ? 'unavailable' : 'error', reason)
++      running = null
++      controller.abort()
++    }
++  }
++  move(phase)
++  void connect({
++    signal: controller.signal,
++    connecting: () => move('connecting'),
++    live: () => move('live'),
++    fail
++  }).catch((error: unknown) => {
++    if (!controller.signal.aborted) {
++      console.warn('[voice] The call could not start:', error)
++      fail()
++    }
++  })
++}
++
++/** Ends the call, or clears the notice a failed one left. */
++export function endVoiceCall(): void {
++  const controller = running
++  running = null
++  controller?.abort()
++  if (call) {
++    publish(null)
++  }
++}
++
++export function useVoiceCall(): VoiceCall | null {
++  return useSyncExternalStore(listeners.subscribe, () => call)
++}
++
++/** A panel that shows the call stands in for the floating bar. */
++export function useShowsVoiceCall(shows: boolean): void {
++  useLayoutEffect(() => {
++    if (!shows) {
++      return
++    }
++    panels += 1
++    listeners.notify()
++    return () => {
++      panels -= 1
++      listeners.notify()
++    }
++  }, [shows])
++}
++
++export function useVoiceCallPanelShown(): boolean {
++  return useSyncExternalStore(listeners.subscribe, () => panels > 0)
++}
+diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
+index 7115939ae..048779787 100644
+--- a/src/renderer/src/i18n/locales/en.json
++++ b/src/renderer/src/i18n/locales/en.json
+@@ -24553,6 +24553,8 @@
+         "description": "Talk to Codex in this chat",
+         "blocked": "Your team has disabled cloud voice.",
+         "dictating": "End dictation first.",
++        "elsewhere": "You are talking to {{name}}. End that call first.",
++        "refused": "Voice ended. Codex says: {{reason}}",
+         "offline": "Codex is not ready. Check the chat connection and permissions, then try again.",
+         "preparing": "Getting Codex ready…",
+         "error": "Voice ended. Check your microphone and connection, then try again.",
+diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
+index 330ad7f6f..10df03ee4 100644
+--- a/src/renderer/src/i18n/locales/zh-Hant.json
++++ b/src/renderer/src/i18n/locales/zh-Hant.json
+@@ -24484,6 +24484,8 @@
+         "description": "在這個聊天室與 Codex 語音對話",
+         "blocked": "你的團隊已停用雲端語音。",
+         "dictating": "請先結束聽寫。",
++        "elsewhere": "你正在和 {{name}} 通話，請先結束那通電話。",
++        "refused": "語音已結束。Codex 說：{{reason}}",
+         "offline": "Codex 尚未就緒。請確認聊天連線與權限後再試一次。",
+         "preparing": "正在準備 Codex…",
+         "error": "語音已結束。請檢查麥克風和網路連線後再試一次。",
+diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
+index 4b2896fd2..a1f95e08a 100644
+--- a/src/renderer/src/i18n/locales/zh.json
++++ b/src/renderer/src/i18n/locales/zh.json
+@@ -23245,6 +23245,8 @@
+         "description": "在此聊天中与 Codex 语音对话",
+         "blocked": "你的团队已停用云端语音。",
+         "dictating": "请先结束听写。",
++        "elsewhere": "你正在和 {{name}} 通话，请先结束那通电话。",
++        "refused": "语音已结束。Codex 说：{{reason}}",
+         "offline": "Codex 尚未就绪。请确认聊天连接和权限后重试。",
+         "preparing": "正在准备 Codex…",
+         "error": "语音已结束。请检查麦克风和网络连接后重试。",
+-- 
+2.50.1 (Apple Git-155)
+

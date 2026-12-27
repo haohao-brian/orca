@@ -1,3 +1,4 @@
+import { VoiceCallBar } from './components/native-chat/voice/VoiceCallBar'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -217,6 +218,7 @@ function App(): React.JSX.Element {
             <PlainSshTerminalPanels />
             <PluginShotReplayMount />
             <PluginUpdateReviewHost />
+            <VoiceCallBar />
           </>
         )}
         {createPortal(

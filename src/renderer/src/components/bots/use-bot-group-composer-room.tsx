@@ -133,7 +133,7 @@ export function useBotGroupComposerRoom(
     JSON.stringify([view.tabId, draftScope]),
     group && chosenId && chosen?.agent === 'codex' && recipient && !recipient.paused
       ? {
-          name: recipient.name,
+          bot: recipient,
           target: botTarget(group),
           sessionId: chosenId,
           fence: chosen.voiceBlocked || chosen.sendsHeld ? null : chosen.fence

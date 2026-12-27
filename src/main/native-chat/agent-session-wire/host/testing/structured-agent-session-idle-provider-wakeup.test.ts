@@ -8,7 +8,7 @@ import {
 import { createQueuedMessageTestRig } from './structured-agent-session-queued-message-rig.test-fixture'
 import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'
 
-it('wakes the same conversation for voice and rejects a stale call without inventing a turn', async () => {
+it('wakes the same conversation for voice from a view behind its last run, without inventing a turn', async () => {
   let talking = false
   let permission: 'ask' | 'full-access' = 'ask'
   const rig = await createQueuedMessageTestRig({
@@ -42,8 +42,10 @@ it('wakes the same conversation for voice and rejects a stale call without inven
     const stale = target()
     await host.releaseIdleSession(SESSION)
     const idle = target()
-    await expect(voice.prepare(stale, 'person')).rejects.toThrow('unavailable')
-    const ready = await voice.prepare(idle, 'person')
+    expect(idle.fence).toBeGreaterThan(stale.fence)
+    const ahead = { ...idle, fence: idle.fence + 1 }
+    await expect(voice.prepare(ahead, 'person')).rejects.toThrow('unavailable')
+    const ready = await voice.prepare(stale, 'person')
     expect(ready.fence).toBeGreaterThan(idle.fence)
     expect(ready.fence).toBe(fence())
     await expect(voice.open(idle, 'offer', () => {})).rejects.toThrow('unavailable')
@@ -100,6 +102,45 @@ it('waits for a chat that is still starting before it prepares voice', async () 
     rig.proveOpen()
     expect(await joined).toEqual({ fence: fence() })
     expect(await woken).toEqual({ fence: fence() })
+  } finally {
+    await rig.dispose()
+  }
+})
+
+it('joins a start whose lease has no proven owner yet', async () => {
+  const rig = await createQueuedMessageTestRig({
+    restartable: true,
+    wrapAdapter: (provider) => ({
+      ...provider,
+      runningPermissionMode: () => 'ask',
+      openVoice: () => () => {}
+    })
+  })
+  try {
+    const { host, store } = rig
+    const { sessions } = host.collaboratorsForTests()
+    const lease = () => store.getRecord(SESSION)!.lease
+    const target = () => ({
+      sessionId: SESSION,
+      fence: lease().runtimeFence,
+      assertAccess: () => {}
+    })
+    await eventually(() => expect(sessions.get(SESSION)?.child?.phase).toBe('ready'))
+    await store.replaceSessionOptions({
+      sessionId: SESSION,
+      fence: lease().runtimeFence,
+      permissionMode: 'ask',
+      now: NOW
+    })
+    await host.releaseIdleSession(SESSION)
+
+    const acquired = rig.holdNextStart()
+    const woken = host.mutations.voice.prepare(target(), 'person')
+    await eventually(() => expect(lease().handoffStage).toBe('new-owner-proving'))
+    const joined = host.mutations.voice.prepare(target(), 'person')
+    acquired()
+    expect(await joined).toEqual({ fence: lease().runtimeFence })
+    expect(await woken).toEqual({ fence: lease().runtimeFence })
   } finally {
     await rig.dispose()
   }

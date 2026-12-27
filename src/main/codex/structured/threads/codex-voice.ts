@@ -6,13 +6,14 @@ import type { CodexAppServerConnection } from '../../app-server/codex-app-server
 import { CodexSharedServerLease } from '../../app-server/shared-servers/codex-shared-server-lease'
 import { readRecord } from '../../app-server/codex-item-field-readers'
 import { isCodexHistoricalReplay, isCodexSessionAuthRetired } from '../launch/codex-auth-retirement'
+import type { CodexVoiceAnswer } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-account'
 import type { CodexSession } from '../session-lifecycle/codex-structured-session-state'
 
 export type CodexVoiceState = {
   readonly active: boolean
   answer: (sdp: string) => void
-  close: (confirmed?: boolean) => void
-  stop: () => void
+  close: (confirmed?: boolean, reason?: string) => void
+  stop: (reason?: string) => void
   retryStop: () => void
 }
 
@@ -40,7 +41,7 @@ export function routeCodexVoice(session: VoiceSession, method: string, params: u
   if (method === 'thread/realtime/sdp' && typeof frame.sdp === 'string') {
     session.voice.answer(frame.sdp)
   } else if (method === 'thread/realtime/error') {
-    session.voice.stop()
+    session.voice.stop(typeof frame.message === 'string' ? frame.message : undefined)
   } else if (method === 'thread/realtime/closed') {
     session.voice.close(true)
   }
@@ -50,7 +51,7 @@ export function openCodexVoice(
   session: VoiceSession,
   fence: number,
   sdp: string,
-  emit: (answer: string | null) => void
+  emit: (answer: CodexVoiceAnswer) => void
 ): () => void {
   const { connection, threadId } = session
   if (
@@ -80,6 +81,7 @@ export function openCodexVoice(
   }
   const owner = Symbol()
   owners.set(threadId, owner)
+  const end = (reason?: string): void => emit(reason ? { error: reason } : null)
   const releaseOwner = (): void => {
     if (owners.get(threadId) === owner) {
       owners.delete(threadId)
@@ -101,7 +103,7 @@ export function openCodexVoice(
         emit(answer)
       }
     },
-    close(confirmed = false) {
+    close(confirmed = false, reason?: string) {
       if (confirmed) {
         closedDuringStop = true
         if (!stopInFlight && !stopOutcomeUnknown) {
@@ -119,18 +121,18 @@ export function openCodexVoice(
         }
         delete session.voice
         if (!stopped) {
-          emit(null)
+          end(reason)
         }
       }
     },
     // Stop addresses the whole thread. An old subscription must never stop its successor.
-    stop() {
+    stop(reason?: string) {
       if (session.voice !== voice || stopped) {
         return
       }
       stopped = true
       requestStop()
-      emit(null)
+      end(reason)
     },
     retryStop() {
       if (stopped) {
@@ -194,11 +196,11 @@ export function openCodexVoice(
     .catch((error: unknown) => {
       // Only a provider refusal proves the start never owned the call.
       if (isCodexAppServerRequestError(error) || isCodexAppServerUnsupportedError(error)) {
-        voice.close(true)
+        voice.close(true, error instanceof Error ? error.message : undefined)
       } else {
         voice.stop()
       }
     })
   session.voice = voice
-  return voice.stop
+  return () => voice.stop()
 }

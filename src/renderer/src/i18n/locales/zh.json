@@ -23236,6 +23236,8 @@
         "description": "在此聊天中与 Codex 语音对话",
         "blocked": "你的团队已停用云端语音。",
         "dictating": "请先结束听写。",
+        "elsewhere": "你正在和 {{name}} 通话，请先结束那通电话。",
+        "refused": "语音已结束。Codex 说：{{reason}}",
         "offline": "Codex 尚未就绪。请确认聊天连接和权限后重试。",
         "preparing": "正在准备 Codex…",
         "error": "语音已结束。请检查麦克风和网络连接后重试。",

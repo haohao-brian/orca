@@ -24502,6 +24502,8 @@
         "description": "Talk to Codex in this chat",
         "blocked": "Your team has disabled cloud voice.",
         "dictating": "End dictation first.",
+        "elsewhere": "You are talking to {{name}}. End that call first.",
+        "refused": "Voice ended. Codex says: {{reason}}",
         "offline": "Codex is not ready. Check the chat connection and permissions, then try again.",
         "preparing": "Getting Codex ready…",
         "error": "Voice ended. Check your microphone and connection, then try again.",

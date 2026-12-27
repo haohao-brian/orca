@@ -25,7 +25,7 @@ it('refuses to open audio against a stale lease or read-only run', async () => {
 it('keeps replayed and foreign answers out of a live call and fences a late hang-up', async () => {
   const connection = await fakeCodex().connect({})
   const session = { threadId: 'current', fence: 3, connection, ended: false }
-  const received: (string | null)[] = []
+  const received: unknown[] = []
   const open = () => openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
   const answer = (sdp: string, threadId = 'current') =>
     routeCodexVoice(session, 'thread/realtime/sdp', { threadId, sdp })
@@ -43,6 +43,19 @@ it('keeps replayed and foreign answers out of a live call and fences a late hang
   finish()
 })
 
+it('passes on why Codex refused or ended a call', async () => {
+  const connection = await fakeCodex().connect({})
+  const session = { threadId: 'current', fence: 3, connection, ended: false }
+  const received: unknown[] = []
+  openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
+  routeCodexVoice(session, 'thread/realtime/error', {
+    threadId: 'current',
+    message: 'Usage limit.'
+  })
+  routeCodexVoice(session, 'thread/realtime/closed', { threadId: 'current' })
+  expect(received).toEqual([{ error: 'Usage limit.' }])
+})
+
 it.each(['hangup', 'error'])('waits for closed after a pending start and %s', async (reason) => {
   const start = Promise.withResolvers<unknown>()
   const stopping = Promise.withResolvers<void>()
@@ -57,7 +70,7 @@ it.each(['hangup', 'error'])('waits for closed after a pending start and %s', as
     return {}
   }
   const session = { threadId: 'current', fence: 2, connection, ended: false }
-  const received: (string | null)[] = []
+  const received: unknown[] = []
   const open = () => openCodexVoice(session, 2, 'offer', (answer) => received.push(answer))
   const send = (method: string, sdp?: string) =>
     routeCodexVoice(session, `thread/realtime/${method}`, { threadId: 'current', sdp })
@@ -100,7 +113,7 @@ it.each(['refused', 'accepted'])(
       return {}
     }
     const session = { threadId: 'current', fence: 3, connection, ended: false }
-    const received: (string | null)[] = []
+    const received: unknown[] = []
     const open = () => openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
     const hangUp = open()
     hangUp()
@@ -145,7 +158,7 @@ it('does not admit a successor after a closure with an unknown stop outcome', as
     return {}
   }
   const session = { threadId: 'current', fence: 3, connection, ended: false }
-  const received: (string | null)[] = []
+  const received: unknown[] = []
   const open = () => openCodexVoice(session, 3, 'offer', (answer) => received.push(answer))
   open()()
   await stopStarted.promise
@@ -230,7 +243,7 @@ it.each(['confirmed', 'timeout', 'pending'])(
       thread: { id: 'thread-1', source: null }
     })
     const other = { threadId: siblingThread, fence: 1, connection: sibling, ended: false }
-    const received: (string | null)[] = []
+    const received: unknown[] = []
     openCodexVoice(other, 1, 'sibling', (answer) => received.push(answer))
     routeCodexVoice(other, 'thread/realtime/sdp', { threadId: siblingThread, sdp: 'answer' })
     routeCodexVoice(other, 'thread/realtime/closed', { threadId: siblingThread })

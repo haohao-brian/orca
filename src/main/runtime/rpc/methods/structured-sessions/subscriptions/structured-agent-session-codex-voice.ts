@@ -72,7 +72,7 @@ export const CODEX_VOICE_METHOD = defineStreamingMethod({
         (answer) => {
           if (!stream.isClosed()) {
             emit(answer)
-            if (answer === null) {
+            if (typeof answer !== 'string') {
               stream.close()
             }
           }

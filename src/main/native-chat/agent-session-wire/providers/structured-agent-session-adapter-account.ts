@@ -24,13 +24,16 @@ export type StructuredAgentSessionAdapterAccount = {
   forgetAtRestHistory?(sessionId: string): void
 }
 
+/** The provider's SDP answer; anything else ends the stream, with the provider's reason if it gave one. */
+export type CodexVoiceAnswer = string | null | { error: string }
+
 type StructuredAgentSessionAdapterVoice = {
-  /** WebRTC signaling only. A null answer ends the stream. */
+  /** WebRTC signaling only. */
   openVoice?(
     sessionId: string,
     fence: number,
     sdp: string,
-    emit: (answer: string | null) => void
+    emit: (answer: CodexVoiceAnswer) => void
   ): () => void
   hasActiveVoice?(sessionId: string): boolean
 }

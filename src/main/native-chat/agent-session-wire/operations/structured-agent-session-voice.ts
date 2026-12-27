@@ -1,6 +1,7 @@
 import { nextAgentSessionFence } from '../../../../shared/agent-session/lifecycle/leases/agent-session-next-fence'
 import { structuredAgentSessionImmediatePermission } from '../options/structured-agent-session-launch-permission'
 import { waitForStructuredAgentSessionStart } from '../startup/structured-agent-session-start-readiness'
+import type { CodexVoiceAnswer } from '../providers/structured-agent-session-adapter-account'
 import type { StructuredAgentSessionMutationContext } from './structured-agent-session-mutation-context'
 import { selectStructuredAgentSessionOperationChild } from './structured-agent-session-operation-child'
 import { rewindInDoubt } from './structured-agent-session-send-preparation'
@@ -33,6 +34,15 @@ function voiceTarget(context: StructuredAgentSessionMutationContext, target: Voi
   return { record, adapter, open: adapter.openVoice }
 }
 
+/** A view can trail a run that just ended. The person asked for this chat, not for that run. */
+function currentTarget(
+  context: StructuredAgentSessionMutationContext,
+  target: VoiceTarget
+): VoiceTarget {
+  const lease = context.deps.store.getRecord(target.sessionId)?.lease
+  return { ...target, fence: Math.max(target.fence, lease?.runtimeFence ?? 0) }
+}
+
 function readyVoice(context: StructuredAgentSessionMutationContext, target: VoiceTarget) {
   const { record, adapter, open } = voiceTarget(context, target)
   const current = selectStructuredAgentSessionOperationChild(context, target.sessionId)
@@ -57,10 +67,17 @@ export function structuredAgentSessionVoice(
       const context = getContext()
       const { sessionId } = target
       const claimed = await context.serialize(sessionId, async () => {
-        const { record } = voiceTarget(context, target)
+        // A chat still starting has no selectable child, and its lease no proven owner, yet: join that
+        // start instead of refusing.
+        const starting = context.startFlights.get(sessionId)
+        if (starting) {
+          target.assertAccess()
+          return { start: starting }
+        }
+        const chat = currentTarget(context, target)
+        const { record } = voiceTarget(context, chat)
         if (record.lease.claimStatus === 'live') {
-          // A chat still starting has no selectable child yet; wait for that start instead of refusing.
-          return { fence: target.fence, start: context.startFlights.get(sessionId) }
+          return { fence: chat.fence }
         }
         if (
           record.lease.claimStatus !== 'released' ||
@@ -69,7 +86,7 @@ export function structuredAgentSessionVoice(
           throw new Error('This Codex chat cannot be resumed.')
         }
         // A call may follow only the lease it starts, never a later replacement.
-        const { record: current } = voiceTarget(context, target)
+        const { record: current } = voiceTarget(context, chat)
         if (current.lease.claimStatus !== 'released' || context.sessions.get(sessionId)?.child) {
           throw new Error('The Codex chat changed during voice startup.')
         }
@@ -87,21 +104,22 @@ export function structuredAgentSessionVoice(
           throw new Error('Could not resume Codex for voice.')
         }
       }
+      const fence = claimed.fence ?? currentTarget(context, target).fence
       const current = selectStructuredAgentSessionOperationChild(context, sessionId)
       if (
         !current.ok ||
         !current.child ||
-        current.child.fence !== claimed.fence ||
+        current.child.fence !== fence ||
         (current.readiness && (await current.readiness.wait(15_000)) !== 'ready')
       ) {
         throw new Error('Codex is not ready for voice.')
       }
       return context.serialize(sessionId, async () => {
-        readyVoice(context, { ...target, fence: claimed.fence })
-        return { fence: claimed.fence }
+        readyVoice(context, { ...target, fence })
+        return { fence }
       })
     },
-    open(target: VoiceTarget, sdp: string, emit: (answer: string | null) => void) {
+    open(target: VoiceTarget, sdp: string, emit: (answer: CodexVoiceAnswer) => void) {
       const context = getContext()
       return context.serialize(target.sessionId, async () => {
         const open = readyVoice(context, target)
