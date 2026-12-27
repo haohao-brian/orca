@@ -23258,6 +23258,7 @@
         "connecting": "正在连接到 Codex…",
         "live": "Codex 通话中 · 麦克风已开启",
         "notice": "使用 Codex 语音时，音频会发送至 OpenAI。",
+        "groupNotice": "使用 Codex 语音时，音频会发送至 OpenAI；双方说的话会以文字存进这个群组。",
         "start": "开始语音",
         "end": "挂断",
         "close": "关闭"
@@ -32960,6 +32961,7 @@
       "teammateHomeDetail": "主聊天：你与此智能体的主要对话。你的请求和它给你的回复都会汇集到这里",
       "personHomeDetail": "{{name}} 的 Home：他们与此智能体的主要对话",
       "homeBanner": "打开 {{name}} 的主页",
+      "homeGroupEntry": "打开 {{name}}（群组可见）",
       "homeTitle": "主聊天"
     },
     "google": {
@@ -33627,6 +33629,8 @@
       "starting": "正在启动…",
       "notStarted": "尚未启动",
       "noBotAsked": "没有 bot 被要求回复。请用 @名称 提及一个 bot，或更改“回复”设置",
+      "voiceOwner": "你",
+      "voiceLine": "{{speaker}} · 语音，这个群组看得到",
       "continuedInNextMessage": "已在你的下一条消息中继续",
       "renameThreadNeedsHostUpdate": "需要先更新 {{host}} 上的 Orca，才能重命名对话",
       "pickLocalBot": "选择本机上的 bot",

@@ -24524,6 +24524,7 @@
         "connecting": "Connecting to Codex…",
         "live": "Codex voice · Mic on",
         "notice": "Codex voice sends your audio to OpenAI.",
+        "groupNotice": "Codex voice sends your audio to OpenAI. What you both say is saved as text in this group.",
         "start": "Start voice",
         "end": "End voice",
         "close": "Close"
@@ -32781,6 +32782,8 @@
       "starting": "Starting…",
       "notStarted": "Not started",
       "noBotAsked": "No bot was asked. Mention one with @Name or change Replies.",
+      "voiceOwner": "You",
+      "voiceLine": "{{speaker}} · voice, visible to this group",
       "continuedInNextMessage": "Continued with your next message",
       "renameThreadNeedsHostUpdate": "Update Orca on {{host}} to rename threads.",
       "claimWindowFailed": "Could not add this group to this window.",
@@ -34363,6 +34366,7 @@
       "teammateHomeDetail": "Home: your main chat with this agent. Your requests and its replies to you land here.",
       "personHomeDetail": "{{name}}’s Home: their main chat with this agent.",
       "homeBanner": "Open {{name}}'s page",
+      "homeGroupEntry": "Open {{name}}, visible to the group",
       "homeTitle": "Home"
     },
     "settingsView": {

@@ -19,7 +19,13 @@ export const botGroupSendOperation = (
 export function isBotGroupPersonPost(
   message: Pick<
     BotGroupMessage,
-    'author' | 'automationRun' | 'memorySource' | 'fromItems' | 'fromReports' | 'mailFollowUp'
+    | 'author'
+    | 'automationRun'
+    | 'memorySource'
+    | 'fromItems'
+    | 'fromReports'
+    | 'fromVoice'
+    | 'mailFollowUp'
   >
 ): boolean {
   return (
@@ -28,6 +34,7 @@ export function isBotGroupPersonPost(
     message.memorySource === undefined &&
     message.fromItems !== true &&
     message.fromReports !== true &&
+    message.fromVoice !== true &&
     message.mailFollowUp !== true
   )
 }

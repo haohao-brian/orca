@@ -82,6 +82,20 @@ export function MobileBotGroupPost({
             <MobileNativeChatMessageTime timestamp={message.createdAt} fontScale={fontScale} />
           </View>
         </View>
+      ) : message.fromVoice && message.author.kind === 'bot' ? (
+        <View style={styles.owner}>
+          <MobileNativeChatMessage
+            message={{
+              id: message.id,
+              role: 'assistant',
+              blocks: message.text ? [{ type: 'text', text: message.text }] : [],
+              timestamp: message.createdAt,
+              source: 'transcript'
+            }}
+            fontScale={fontScale}
+            withoutMeta
+          />
+        </View>
       ) : message.fromItems && message.turns.length === 1 ? null : (
         <MobileBotGroupPeerRequestLine message={message} fontScale={fontScale} />
       )}

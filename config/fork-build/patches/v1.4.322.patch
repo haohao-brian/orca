@@ -1,8 +1,8 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 85ddb7e803312bd55997e2cfcfe18aa6d9714e6d Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 18:30:03 +0800
-Subject: [PATCH] feat(cli): let the owner opt in to creating bots and adding
- them to groups from the CLI
+Subject: [PATCH 01/10] feat(cli): let the owner opt in to creating bots and
+ adding them to groups from the CLI
 
 With ~/.orca/allow-cli-bot-create present, this computer's CLI may create a bot and
 add local bots to a group. Paired agents and every other group change stay refused.
@@ -762,11 +762,15 @@ index 4cd7ef5f6..13c8798f6 100644
      let bot
      if (fromShare) {
        bot = await createBotFromShare(botShareCreateDeps(runtime), { ...params, fromShare })
+-- 
+2.50.1 (Apple Git-155)
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+
+From 23e687f8a9858a008ddd82722432f73b38ea1adf Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH] feat(bot-group): show date and time on group status lines
+Subject: [PATCH 02/10] feat(bot-group): show date and time on group status
+ lines
 
 ---
  src/main/bots/bot-group-completed-replies.ts  |   5 +-
@@ -1310,11 +1314,14 @@ index a9d9fe92a..54be9a7ca 100644
      }
      return { turn, journalItems, openerKeepsTurn: false, workingElsewhere: false }
    }
+-- 
+2.50.1 (Apple Git-155)
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+
+From 78393e6c85a2e2f9e925ece0f5f3e4c3372fdcc1 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH] fix(orcad): start the server over SSH when nohup cannot
+Subject: [PATCH 03/10] fix(orcad): start the server over SSH when nohup cannot
  detach
 
 ---
@@ -1406,12 +1413,15 @@ index d276e8163..7cb4c7ce4 100644
            `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)};`,
            `} > ${readiness} 2>> ${log} < /dev/null & orcad_bg=$!; printf "%s\\n%s\\n" ${ORCAD_LAUNCH_SPAWNED_MARKER} "$orcad_bg";`,
            `if ${writeOrcadPidAtomicallyCommand('"$orcad_bg"', '$orcad_pid')}; then {`,
+-- 
+2.50.1 (Apple Git-155)
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+
+From ee7f8a468c89079420f24a16393845a246454fb0 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:38:43 +0800
-Subject: [PATCH] feat(cli): remove group members, set who replies, and connect
- an SSH host
+Subject: [PATCH 04/10] feat(cli): remove group members, set who replies, and
+ connect an SSH host
 
 ---
  src/cli/bots/bot-group.test.ts                |  62 +++++++-
@@ -2163,11 +2173,15 @@ index f63c7b234..17c052d26 100644
  export function ownerAllowsLocalCli(context: Pick<RpcContext, 'caller'>): boolean {
    return (
      context.caller?.kind === 'local-cli' &&
+-- 
+2.50.1 (Apple Git-155)
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+
+From a6ebe9d3638d912773be67e20ab08642b30df485 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 10:41:14 +0800
-Subject: [PATCH] fix(cli): drop the root help field v1.4.322 does not have
+Subject: [PATCH 05/10] fix(cli): drop the root help field v1.4.322 does not
+ have
 
 ---
  src/cli/specs/environment.ts | 1 -
@@ -2185,12 +2199,15 @@ index 77431b7ed..f83ba20a3 100644
      usage: 'orca host connect --host ssh:<target-id> [--json]',
      allowedFlags: [...LOCAL_COMMAND_FLAGS, 'host'],
      notes: [
+-- 
+2.50.1 (Apple Git-155)
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+
+From 6c233baa519d9a3509d58902ed8b932995e0b147 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 18:16:33 +0800
-Subject: [PATCH] feat(bots): prefer idle bots, then a new bot, before starting
- a worker
+Subject: [PATCH 06/10] feat(bots): prefer idle bots, then a new bot, before
+ starting a worker
 
 ---
  src/main/bots/bot-preamble-budget.test.ts | 13 +++++++++++--
@@ -2304,12 +2321,15 @@ index ec6585c52..926a0a853 100644
 -  return `[Orca: this conversation's worker is ${who}. Unless \`SOUL.md\` has you do code work yourself, send code follow-ups on its work to it with ${send(worker.dispatchId)} rather than starting a second worker; handle quick questions or small, clear local file edits/renames yourself without messaging it (unless it is actively editing those exact files or you are asked to tell it); a new, unrelated code task may start a new worker.]`
 +  return `[Orca: this conversation's worker is ${who}. Unless \`SOUL.md\` has you do code work yourself or an idle bot can take it, send code follow-ups on its work to it with ${send(worker.dispatchId)} rather than starting a second worker; handle quick questions or small, clear local file edits/renames yourself without messaging it (unless it is actively editing those exact files or you are asked to tell it); a new, unrelated code task goes to an idle bot first, a new worker last.]`
  }
+-- 
+2.50.1 (Apple Git-155)
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+
+From b686f413043e1f6b8585430e37306668f9279208 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sun, 27 Dec 2026 15:58:57 +0800
-Subject: [PATCH] feat(native-chat): talk to Codex by voice in bot chats and
- group rooms
+Subject: [PATCH 07/10] feat(native-chat): talk to Codex by voice in bot chats
+ and group rooms
 
 Adds a voice button to the composer when the chat, or the group member the
 composer is addressed to, runs on Codex. The call uses the signed-in Codex
@@ -5214,12 +5234,15 @@ index dd50d7e42..5b5928517 100644
  export const CommandsParams = lazyZodSchema(() =>
    OptionsParams.extend({ pickedAgent: PickedAgent.optional() }).strict()
  )
+-- 
+2.50.1 (Apple Git-155)
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+
+From 59cde36b0be8bc18175f94c4444cf20e9eafcd47 Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sun, 27 Dec 2026 18:07:14 +0800
-Subject: [PATCH] fix(native-chat): keep a voice call through hidden windows
- and page changes
+Subject: [PATCH 08/10] fix(native-chat): keep a voice call through hidden
+ windows and page changes
 
 A call belonged to the panel that showed it, so covering the window, opening
 another app or leaving the chat hung it up.
@@ -6540,11 +6563,14 @@ index 4b2896fd2..a1f95e08a 100644
          "offline": "Codex 尚未就绪。请确认聊天连接和权限后重试。",
          "preparing": "正在准备 Codex…",
          "error": "语音已结束。请检查麦克风和网络连接后重试。",
+-- 
+2.50.1 (Apple Git-155)
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+
+From ed1026d2f25c266dd00782df3e1fc77a49fed85e Mon Sep 17 00:00:00 2001
 From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
 Date: Sun, 27 Dec 2026 22:11:25 +0800
-Subject: [PATCH] feat(bots): talk to Pi in its existing group chat
+Subject: [PATCH 09/10] feat(bots): talk to Pi in its existing group chat
 
 Open the group voice panel from the button or /talk. Start the local audio helper only on request, bind each post to the selected Pi session and read back its matched reply. Release the microphone and temporary clips on hangup or a recipient change.
 ---
@@ -7960,3 +7986,1129 @@ index 000000000..8321eb9b3
 +  send: (id: string, command: PiTalkCommand) => Promise<void>
 +  listen: (id: string, callback: (event: PiTalkEvent) => void) => () => void
 +}
+-- 
+2.50.1 (Apple Git-155)
+
+
+From b7b6339afd7e61299468067d2c85460b9363baa1 Mon Sep 17 00:00:00 2001
+From: haohao-brian <10387078+haohao-brian@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 03:17:09 +0800
+Subject: [PATCH 10/10] feat(bots): keep group voice calls as text in the room
+
+Store each finished line of a Codex group call once, by its item id, as text that starts no turn. The start panel says the words are saved in the group, and Home links to the group chat. Home and private calls are never copied.
+---
+ mobile/src/bots/MobileBotGroupPost.tsx        |  14 ++
+ src/main/bots/bot-group-voice-sync.test.ts    | 213 ++++++++++++++++++
+ src/main/bots/bot-group-voice-sync.ts         | 184 +++++++++++++++
+ .../bots/team-share/teammate-rules.test.ts    |   7 +-
+ .../codex-structured-provider-events.ts       |   8 +
+ .../construction/lazy-bot-runtime-hosts.ts    |   6 +-
+ .../src/components/bots/BotGroupChat.test.tsx |   7 +-
+ .../src/components/bots/BotGroupChat.tsx      |   2 +-
+ .../components/bots/BotGroupMessageList.tsx   |   5 +-
+ .../bots/BotGroupUnaskedLine.test.ts          |  10 +
+ .../components/bots/BotGroupUnaskedLine.tsx   |   2 +
+ .../src/components/bots/BotGroupVoiceLine.tsx |  38 ++++
+ .../bots/home-chat/BotHomeGroupEntry.tsx      |  40 ++++
+ .../pane/actions/NativeChatPaneHeader.tsx     |   6 +-
+ .../native-chat/voice/CodexVoice.tsx          |   8 +-
+ src/renderer/src/i18n/locales/en.json         |   4 +
+ src/renderer/src/i18n/locales/zh-Hant.json    |   4 +
+ src/renderer/src/i18n/locales/zh.json         |   4 +
+ src/shared/bots/bot-group-schema.ts           |   7 +-
+ src/shared/bots/bot-group-turn-takeovers.ts   |   9 +-
+ .../bots/bot-group-voice-transcript.test.ts   |  79 +++++++
+ src/shared/bots/bot-group-voice-transcript.ts | 112 +++++++++
+ 22 files changed, 758 insertions(+), 11 deletions(-)
+ create mode 100644 src/main/bots/bot-group-voice-sync.test.ts
+ create mode 100644 src/main/bots/bot-group-voice-sync.ts
+ create mode 100644 src/renderer/src/components/bots/BotGroupUnaskedLine.test.ts
+ create mode 100644 src/renderer/src/components/bots/BotGroupVoiceLine.tsx
+ create mode 100644 src/renderer/src/components/bots/home-chat/BotHomeGroupEntry.tsx
+ create mode 100644 src/shared/bots/bot-group-voice-transcript.test.ts
+ create mode 100644 src/shared/bots/bot-group-voice-transcript.ts
+
+diff --git a/mobile/src/bots/MobileBotGroupPost.tsx b/mobile/src/bots/MobileBotGroupPost.tsx
+index 66560e790..ab5d6e811 100644
+--- a/mobile/src/bots/MobileBotGroupPost.tsx
++++ b/mobile/src/bots/MobileBotGroupPost.tsx
+@@ -68,6 +68,20 @@ export function MobileBotGroupPost({
+             <MobileNativeChatMessageTime timestamp={message.createdAt} fontScale={fontScale} />
+           </View>
+         </View>
++      ) : message.fromVoice && message.author.kind === 'bot' ? (
++        <View style={styles.owner}>
++          <MobileNativeChatMessage
++            message={{
++              id: message.id,
++              role: 'assistant',
++              blocks: message.text ? [{ type: 'text', text: message.text }] : [],
++              timestamp: message.createdAt,
++              source: 'transcript'
++            }}
++            fontScale={fontScale}
++            withoutMeta
++          />
++        </View>
+       ) : message.fromItems && message.turns.length === 1 ? null : (
+         <MobileBotGroupPeerRequestLine message={message} fontScale={fontScale} />
+       )}
+diff --git a/src/main/bots/bot-group-voice-sync.test.ts b/src/main/bots/bot-group-voice-sync.test.ts
+new file mode 100644
+index 000000000..239905ae7
+--- /dev/null
++++ b/src/main/bots/bot-group-voice-sync.test.ts
+@@ -0,0 +1,213 @@
++import { mkdtempSync, rmSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { expect, it, onTestFinished } from 'vitest'
++import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
++import type { OrcaRuntimeService } from '../runtime/orca-runtime'
++import { runtimeBotGroups } from './bot-group-runtime'
++import { bindBotGroupVoiceSync, syncBotGroupVoiceTranscript } from './bot-group-voice-sync'
++
++const SESSION = 'bot-group-member-codexia'
++const HOME = 'home-codexia'
++
++function room() {
++  const directory = mkdtempSync(join(tmpdir(), 'orca-room-voice-sync-'))
++  const path = join(directory, 'orchestration.db')
++  const db = new OrchestrationDb(path)
++  onTestFinished(() => {
++    db.close()
++    rmSync(directory, { recursive: true, force: true })
++  })
++  const runtime = {
++    getOrchestrationDb: () => db,
++    getExistingOrchestrationDbForReceipts: () => db,
++    bots: {
++      assertEnabled: () => {},
++      enabled: () => true,
++      list: () => [{ id: 'bot-0', name: 'codexia', avatar: null, agent: 'codex' }]
++    },
++    notifyBotGroupsChanged: () => {}
++  }
++  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: voice sync only uses these runtime ports.
++  const groups = runtimeBotGroups(runtime as unknown as OrcaRuntimeService)
++  bindBotGroupVoiceSync(runtime as unknown as OrcaRuntimeService)
++  groups.store.put({
++    id: 'room-1',
++    name: 'voice-sync-isolated',
++    hostId: 'local',
++    revision: 1,
++    folder: '/work/voice-sync-isolated',
++    folderWorkspaceId: 'folder:voice-sync-isolated',
++    createdAt: 0,
++    members: [{ botId: 'bot-0', sessionId: SESSION }],
++    replyMode: { kind: 'bot', botId: 'bot-0' }
++  })
++  return { groups, runtime, path }
++}
++
++const live = {
++  threadId: 'thread-1',
++  voice: { active: true },
++  connection: {}
++} as Parameters<typeof syncBotGroupVoiceTranscript>[0]['session']
++
++function speak(input: {
++  sessionId?: string
++  role: 'user' | 'assistant'
++  text: string
++  doneText?: string
++  itemId: string
++  at: number
++}) {
++  const sessionId = input.sessionId ?? SESSION
++  syncBotGroupVoiceTranscript({
++    sessionId,
++    session: live,
++    method: 'thread/realtime/transcript/delta',
++    params: { threadId: 'thread-1', role: input.role, delta: input.text },
++    observedAt: input.at
++  })
++  syncBotGroupVoiceTranscript({
++    sessionId,
++    session: live,
++    method: 'thread/realtime/item/transcript/delta',
++    params: { threadId: 'thread-1', itemId: input.itemId, delta: input.text },
++    observedAt: input.at
++  })
++  syncBotGroupVoiceTranscript({
++    sessionId,
++    session: live,
++    method: 'thread/realtime/item/completed',
++    params: {
++      threadId: 'thread-1',
++      item: {
++        id: input.itemId,
++        realtimeSessionId: 'rt-1',
++        type: 'transcriptSegment',
++        role: input.role,
++        text: input.text
++      }
++    },
++    observedAt: input.at + 1
++  })
++  syncBotGroupVoiceTranscript({
++    sessionId,
++    session: live,
++    method: 'thread/realtime/transcript/done',
++    params: { threadId: 'thread-1', role: input.role, text: input.doneText ?? input.text },
++    observedAt: input.at + 1
++  })
++}
++
++it('stores each finished group voice line once, with roles, and starts no turn', () => {
++  const { groups } = room()
++  speak({ role: 'user', text: '第一輪', itemId: 'ask-1', at: 10 })
++  speak({ role: 'user', text: '第一輪', itemId: 'ask-1', at: 10 })
++  speak({ role: 'assistant', text: '收到第一輪', itemId: 'answer-1', at: 12 })
++  speak({ role: 'user', text: '第一輪', itemId: 'ask-2', at: 14 })
++  speak({ role: 'assistant', text: '收到第二輪', itemId: 'answer-2', at: 16 })
++
++  const stored = groups.store.roomMessages('room-1', undefined, 20)
++  expect(
++    stored.map((message) => [message.author, message.text, message.turns, message.fromVoice])
++  ).toEqual([
++    [{ kind: 'owner' }, '第一輪', [], true],
++    [{ kind: 'bot', id: 'bot-0', name: 'codexia' }, '收到第一輪', [], true],
++    [{ kind: 'owner' }, '第一輪', [], true],
++    [{ kind: 'bot', id: 'bot-0', name: 'codexia' }, '收到第二輪', [], true]
++  ])
++  expect(groups.store.pending()).toEqual([])
++  expect(groups.store.memberOf(SESSION)?.group.id).toBe('room-1')
++  expect(groups.store.memberOf(SESSION)?.member.sessionId).toBe(SESSION)
++})
++
++it('stores a line once when its two finished texts differ', () => {
++  const { groups } = room()
++  speak({ role: 'user', text: '請介紹你自己', doneText: '請介紹你 自己', itemId: 'ask-1', at: 10 })
++  speak({ role: 'assistant', text: '我是 codexia', itemId: 'answer-1', at: 12 })
++  expect(groups.store.roomMessages('room-1', undefined, 20).map((message) => message.text)).toEqual(
++    ['請介紹你自己', '我是 codexia']
++  )
++  expect(groups.store.listing()[0]?.latest).toMatchObject({
++    authorName: 'codexia',
++    text: '我是 codexia'
++  })
++})
++
++it('stores the finished text of a call that sends no items', () => {
++  const { groups } = room()
++  const done = (text: string, at: number) =>
++    syncBotGroupVoiceTranscript({
++      sessionId: SESSION,
++      session: live,
++      method: 'thread/realtime/transcript/done',
++      params: { threadId: 'thread-1', role: 'user', text },
++      observedAt: at
++    })
++  done('只有完稿', 10)
++  done('只有完稿', 10)
++  done('只有完稿', 20)
++  expect(groups.store.roomMessages('room-1', undefined, 20)).toHaveLength(2)
++})
++
++it('does not copy a Home or private chat into the group', () => {
++  const { groups } = room()
++  speak({
++    sessionId: HOME,
++    role: 'user',
++    text: '私聊不要進群',
++    itemId: 'home-1',
++    at: 20
++  })
++  expect(groups.store.roomMessages('room-1', undefined, 20)).toEqual([])
++})
++
++it('keeps writing the original group member session after a page change', () => {
++  const { groups } = room()
++  speak({ role: 'user', text: '切頁仍寫原群組', itemId: 'stay-1', at: 24 })
++  expect(groups.store.roomMessages('room-1', undefined, 20).map((message) => message.text)).toEqual(
++    ['切頁仍寫原群組']
++  )
++  expect(groups.store.memberOf(HOME)).toBeNull()
++})
++
++it('keeps the stored lines after the room database is reopened', () => {
++  const directory = mkdtempSync(join(tmpdir(), 'orca-room-voice-reopen-'))
++  const path = join(directory, 'orchestration.db')
++  let db = new OrchestrationDb(path)
++  onTestFinished(() => {
++    db.close()
++    rmSync(directory, { recursive: true, force: true })
++  })
++  const runtime = {
++    getOrchestrationDb: () => db,
++    getExistingOrchestrationDbForReceipts: () => db,
++    bots: {
++      assertEnabled: () => {},
++      enabled: () => true,
++      list: () => [{ id: 'bot-0', name: 'codexia', avatar: null, agent: 'codex' }]
++    },
++    notifyBotGroupsChanged: () => {}
++  }
++  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: voice sync only uses these runtime ports.
++  let groups = runtimeBotGroups(runtime as unknown as OrcaRuntimeService)
++  bindBotGroupVoiceSync(runtime as unknown as OrcaRuntimeService)
++  groups.store.put({
++    id: 'room-1',
++    name: 'voice-sync-isolated',
++    hostId: 'local',
++    revision: 1,
++    folder: '/work/voice-sync-isolated',
++    folderWorkspaceId: 'folder:voice-sync-isolated',
++    createdAt: 0,
++    members: [{ botId: 'bot-0', sessionId: SESSION }],
++    replyMode: { kind: 'bot', botId: 'bot-0' }
++  })
++  speak({ role: 'user', text: '重開還在', itemId: 'keep-1', at: 30 })
++  db.close()
++  db = new OrchestrationDb(path)
++  groups = runtimeBotGroups(runtime as unknown as OrcaRuntimeService)
++  expect(groups.store.roomMessages('room-1', undefined, 20).map((message) => message.text)).toEqual(
++    ['重開還在']
++  )
++})
+diff --git a/src/main/bots/bot-group-voice-sync.ts b/src/main/bots/bot-group-voice-sync.ts
+new file mode 100644
+index 000000000..30c4bebe1
+--- /dev/null
++++ b/src/main/bots/bot-group-voice-sync.ts
+@@ -0,0 +1,184 @@
++import { createHash } from 'node:crypto'
++import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
++import {
++  isBotGroupVoiceDelta,
++  isBotGroupVoiceItem,
++  readBotGroupVoiceDelta,
++  readFinalBotGroupVoiceTranscript,
++  type BotGroupVoiceRole
++} from '../../shared/bots/bot-group-voice-transcript'
++import { isCodexHistoricalReplay } from '../codex/structured/launch/codex-auth-retirement'
++import type { CodexSession } from '../codex/structured/session-lifecycle/codex-structured-session-state'
++import type { OrcaRuntimeService } from '../runtime/orca-runtime'
++import { botGroupRoomOfSession, runtimeBotGroups } from './bot-group-runtime'
++
++let boundRuntime: OrcaRuntimeService | null = null
++
++const deltas = new Map<string, { role: BotGroupVoiceRole | null; text: string }>()
++/** Calls that send each line as an item with its own id. Their `transcript/done` repeats an item. */
++const itemized = new Set<string>()
++const seenEvents = new Set<string>()
++
++export function bindBotGroupVoiceSync(runtime: OrcaRuntimeService): void {
++  boundRuntime = runtime
++  deltas.clear()
++  itemized.clear()
++  seenEvents.clear()
++}
++
++function stableId(
++  sessionId: string,
++  eventId: string | null,
++  role: BotGroupVoiceRole,
++  text: string,
++  salt: string
++): string {
++  const source = eventId ?? `${role}:${text}:${salt}`
++  const digest = createHash('sha256').update(`${sessionId}\n${source}`).digest('hex').slice(0, 24)
++  return `voice-${digest}`
++}
++
++function remember(eventKey: string): boolean {
++  if (seenEvents.has(eventKey)) {
++    return false
++  }
++  seenEvents.add(eventKey)
++  if (seenEvents.size > 4000) {
++    const oldest = seenEvents.values().next().value
++    if (oldest) {
++      seenEvents.delete(oldest)
++    }
++  }
++  return true
++}
++
++function storeLine(input: {
++  sessionId: string
++  line: { role: BotGroupVoiceRole; text: string; eventId: string | null }
++  observedAt?: number
++  salt: string
++}): void {
++  const runtime = boundRuntime
++  if (!runtime) {
++    return
++  }
++  try {
++    const room = botGroupRoomOfSession(runtime, input.sessionId)
++    if (!room) {
++      return
++    }
++    const groups = runtimeBotGroups(runtime)
++    const id = stableId(
++      input.sessionId,
++      input.line.eventId,
++      input.line.role,
++      input.line.text,
++      input.salt
++    )
++    if (groups.store.message(id)) {
++      return
++    }
++    const bot = runtime.bots.list().find((entry) => entry.id === room.member.botId)
++    const stored = groups.store.append({
++      id,
++      groupId: room.group.id,
++      ...(room.threadId ? { threadId: room.threadId } : {}),
++      author:
++        input.line.role === 'owner'
++          ? { kind: 'owner' }
++          : {
++              kind: 'bot',
++              id: room.member.botId,
++              name: bot?.name ?? room.member.botId
++            },
++      text: input.line.text,
++      createdAt: input.observedAt ?? Date.now(),
++      turns: [],
++      fromVoice: true
++    })
++    groups.store.setLatest(
++      room.group.id,
++      {
++        authorName: stored.author.kind === 'bot' ? stored.author.name : null,
++        text: stored.text,
++        at: stored.createdAt
++      },
++      { post: stored.sequence }
++    )
++    groups.changed(room.group.id)
++  } catch (error) {
++    console.warn('[bot-groups] could not store a voice transcript', error)
++  }
++}
++
++/** Copy one finished group voice line into the member's room. Home and private chats are left alone. */
++export function syncBotGroupVoiceTranscript(input: {
++  sessionId: string
++  session: Pick<CodexSession, 'threadId' | 'voice' | 'connection'>
++  method: string
++  params: unknown
++  observedAt?: number
++}): void {
++  const runtime = boundRuntime
++  if (!runtime || !isBotGroupMemberSession(input.sessionId)) {
++    return
++  }
++  if (!input.session.voice || isCodexHistoricalReplay(input.session)) {
++    return
++  }
++  const frame =
++    typeof input.params === 'object' && input.params !== null
++      ? (input.params as Record<string, unknown>)
++      : {}
++  if (frame.threadId !== undefined && frame.threadId !== input.session.threadId) {
++    return
++  }
++
++  if (input.method === 'thread/realtime/started') {
++    itemized.delete(input.sessionId)
++    return
++  }
++  if (isBotGroupVoiceItem(input.method, input.params)) {
++    itemized.add(input.sessionId)
++  } else if (input.method === 'thread/realtime/transcript/done' && itemized.has(input.sessionId)) {
++    // The two texts can differ by a space, so the item's id decides, never its words.
++    return
++  }
++
++  if (isBotGroupVoiceDelta(input.method)) {
++    const delta = readBotGroupVoiceDelta(input.params)
++    if (!delta) {
++      return
++    }
++    const key = `${input.sessionId}:${delta.role ?? 'unknown'}`
++    const previous = deltas.get(key)
++    deltas.set(key, {
++      role: delta.role ?? previous?.role ?? null,
++      text: `${previous?.text ?? ''}${delta.text}`
++    })
++    return
++  }
++
++  let line = readFinalBotGroupVoiceTranscript(input.method, input.params)
++  if (!line && input.method === 'thread/realtime/transcript/done') {
++    const pending =
++      deltas.get(`${input.sessionId}:owner`) ??
++      deltas.get(`${input.sessionId}:bot`) ??
++      deltas.get(`${input.sessionId}:unknown`)
++    if (pending?.role && pending.text.trim()) {
++      line = { role: pending.role, text: pending.text.trim(), eventId: null }
++    }
++  }
++  if (!line) {
++    return
++  }
++  deltas.delete(`${input.sessionId}:${line.role}`)
++  deltas.delete(`${input.sessionId}:unknown`)
++
++  const observedAt = input.observedAt === undefined ? {} : { observedAt: input.observedAt }
++  const salt = line.eventId ?? String(input.observedAt ?? line.text)
++  if (!remember(`${input.sessionId}:${line.role}:${line.eventId ?? `${line.text}:${salt}`}`)) {
++    return
++  }
++  storeLine({ sessionId: input.sessionId, line, ...observedAt, salt })
++}
+diff --git a/src/main/bots/team-share/teammate-rules.test.ts b/src/main/bots/team-share/teammate-rules.test.ts
+index 596df3cb9..5daf1191d 100644
+--- a/src/main/bots/team-share/teammate-rules.test.ts
++++ b/src/main/bots/team-share/teammate-rules.test.ts
+@@ -30,14 +30,17 @@ describe('the workspace tier’s method table', () => {
+     expect([...classOf.keys()].filter((name) => !registered.includes(name))).toEqual([])
+   })
+ 
+-  it("gives teammates every chat method the owner has, except the host's own restart and tool plumbing", () => {
++  it("gives teammates every chat method the owner has, except the host's own restart, tool plumbing and voice calls", () => {
+     const hostOnly = new Set([
+       'agentSession.restartContinue',
+       'agentSession.restartLaunchSettled',
+       'agentSession.restartResumable',
+       'agentSession.restartResumableDismiss',
+       'agentSession.restartResume',
+-      'agentSession.toolCaller'
++      'agentSession.toolCaller',
++      // A voice call uses the owner's own microphone and Codex sign-in.
++      'agentSession.prepareCodexVoice',
++      'agentSession.codexVoice'
+     ])
+     const refusedChat = ALL_RPC_METHODS.filter(
+       (method) =>
+diff --git a/src/main/codex/structured/session-lifecycle/codex-structured-provider-events.ts b/src/main/codex/structured/session-lifecycle/codex-structured-provider-events.ts
+index 06dc2d7ab..e842a8f5d 100644
+--- a/src/main/codex/structured/session-lifecycle/codex-structured-provider-events.ts
++++ b/src/main/codex/structured/session-lifecycle/codex-structured-provider-events.ts
+@@ -5,6 +5,7 @@ import * as codexRewind from '../threads/codex-structured-rewind'
+ import type { CodexSession, CodexStructuredSessionEvent } from './codex-structured-session-state'
+ import { readCodexThreadId } from '../../app-server/codex-structured-thread-facts'
+ import { routeCodexVoice } from '../threads/codex-voice'
++import { syncBotGroupVoiceTranscript } from '../../../bots/bot-group-voice-sync'
+ 
+ type EmitCodexEvent = (
+   session: CodexSession,
+@@ -24,6 +25,13 @@ export function translateCodexNotification(input: {
+   // Signaling and realtime transcripts are private to this call, not journal turns.
+   if (method.startsWith('thread/realtime/')) {
+     routeCodexVoice(session, method, params)
++    syncBotGroupVoiceTranscript({
++      sessionId,
++      session,
++      method,
++      params,
++      ...(observedAt !== undefined ? { observedAt } : {})
++    })
+     return { accepted: true }
+   }
+   codexRewind.observeCodexRewindActivity(session, method, params)
+diff --git a/src/main/runtime/construction/lazy-bot-runtime-hosts.ts b/src/main/runtime/construction/lazy-bot-runtime-hosts.ts
+index 92b62e75e..40ef55ff4 100644
+--- a/src/main/runtime/construction/lazy-bot-runtime-hosts.ts
++++ b/src/main/runtime/construction/lazy-bot-runtime-hosts.ts
+@@ -11,6 +11,7 @@ import type { OrcaRuntimeService } from '../orca-runtime'
+ import type { OrchestrationDb } from '../orchestration/db/orchestration-db'
+ import type { StructuredMailOwner } from '../orchestration/mailbox/structured-pointer/structured-mailbox-pointer-host-contract'
+ import { botWorkAllowed } from './bot-work-allowed'
++import { bindBotGroupVoiceSync } from '../../bots/bot-group-voice-sync'
+ import {
+   loadBotSubsystems,
+   loadedBotSubsystems,
+@@ -33,7 +34,10 @@ export function botHostInstaller(runtime: OrcaRuntimeService) {
+ 
+ /** The database can open during construction, so check ownership when the scheduled work runs. */
+ export function restoreBotGroups(runtime: OrcaRuntimeService, isCurrent: () => boolean): void {
+-  whenBotSubsystemsLoaded((bots) => bots.startBotGroupsSoon(runtime, isCurrent))
++  whenBotSubsystemsLoaded((bots) => {
++    bindBotGroupVoiceSync(runtime)
++    bots.startBotGroupsSoon(runtime, isCurrent)
++  })
+ }
+ 
+ export function localBotGroupsForOwnership(runtime: OrcaRuntimeService) {
+diff --git a/src/renderer/src/components/bots/BotGroupChat.test.tsx b/src/renderer/src/components/bots/BotGroupChat.test.tsx
+index 379593e19..076ebef59 100644
+--- a/src/renderer/src/components/bots/BotGroupChat.test.tsx
++++ b/src/renderer/src/components/bots/BotGroupChat.test.tsx
+@@ -113,7 +113,12 @@ vi.mock('./BotGroupTranscriptOwner', () => ({
+   useBotGroupFileContexts: () => new Map()
+ }))
+ vi.mock('./use-bot-group-composer-room', () => ({
+-  useBotGroupComposerRoom: () => ({ room: undefined, mentionNames: [], recipientId: null }),
++  useBotGroupComposerRoom: () => ({
++    room: undefined,
++    mentionNames: [],
++    recipientId: null,
++    voice: { controls: undefined, panel: () => null }
++  }),
+   useBotGroupRoomNotices: () => ({ notices: [], setError: () => {} })
+ }))
+ vi.mock('./use-bot-group-composer-transport', () => ({
+diff --git a/src/renderer/src/components/bots/BotGroupChat.tsx b/src/renderer/src/components/bots/BotGroupChat.tsx
+index ec46f806c..43090cf35 100644
+--- a/src/renderer/src/components/bots/BotGroupChat.tsx
++++ b/src/renderer/src/components/bots/BotGroupChat.tsx
+@@ -121,7 +121,7 @@ export function BotGroupChat({
+     () =>
+       new Map(
+         messages.flatMap((message): [string, NativeChatMessage][] =>
+-          message.author.kind === 'owner'
++          message.author.kind === 'owner' && message.fromVoice !== true
+             ? [
+                 [
+                   message.id,
+diff --git a/src/renderer/src/components/bots/BotGroupMessageList.tsx b/src/renderer/src/components/bots/BotGroupMessageList.tsx
+index 69e9cf15a..39104192f 100644
+--- a/src/renderer/src/components/bots/BotGroupMessageList.tsx
++++ b/src/renderer/src/components/bots/BotGroupMessageList.tsx
+@@ -18,6 +18,7 @@ import { useBotGroupMessageRange } from './use-bot-group-message-range'
+ import { BotGroupTurn } from './BotGroupTurn'
+ import { BotGroupRemoteAsk } from './BotGroupRemoteAsk'
+ import { BotGroupUnaskedLine } from './BotGroupUnaskedLine'
++import { BotGroupVoiceLine } from './BotGroupVoiceLine'
+ 
+ const BOT_GROUP_WINDOW_OVERSCAN = 6
+ 
+@@ -257,7 +258,9 @@ export function BotGroupMessageList({
+                     : 'space-y-5 empty:hidden'
+                 }
+               >
+-                {message.detached ? null : ownerRows.has(message.id) ? (
++                {message.detached ? null : message.fromVoice ? (
++                  <BotGroupVoiceLine message={message} onScrollMessageToTop={scrollMessageToTop} />
++                ) : ownerRows.has(message.id) ? (
+                   <MessageRow
+                     message={ownerRows.get(message.id)!}
+                     expandSignal={false}
+diff --git a/src/renderer/src/components/bots/BotGroupUnaskedLine.test.ts b/src/renderer/src/components/bots/BotGroupUnaskedLine.test.ts
+new file mode 100644
+index 000000000..494096577
+--- /dev/null
++++ b/src/renderer/src/components/bots/BotGroupUnaskedLine.test.ts
+@@ -0,0 +1,10 @@
++import { expect, it } from 'vitest'
++import { unaskedOwnerPostIds } from './BotGroupUnaskedLine'
++
++it('does not mark a spoken owner line as an unasked post', () => {
++  const ids = unaskedOwnerPostIds([
++    { id: 'typed', author: { kind: 'owner' }, turns: [] },
++    { id: 'spoken', author: { kind: 'owner' }, turns: [], fromVoice: true }
++  ])
++  expect([...ids]).toEqual(['typed'])
++})
+diff --git a/src/renderer/src/components/bots/BotGroupUnaskedLine.tsx b/src/renderer/src/components/bots/BotGroupUnaskedLine.tsx
+index 057005157..56c96afea 100644
+--- a/src/renderer/src/components/bots/BotGroupUnaskedLine.tsx
++++ b/src/renderer/src/components/bots/BotGroupUnaskedLine.tsx
+@@ -8,12 +8,14 @@ export function unaskedOwnerPostIds(
+     author: { kind: 'owner' | 'bot' }
+     turns: readonly unknown[]
+     remoteAsks?: readonly unknown[]
++    fromVoice?: true
+   }[]
+ ): ReadonlySet<string> {
+   const ids = new Set<string>()
+   for (const message of messages) {
+     if (
+       message.author.kind === 'owner' &&
++      message.fromVoice !== true &&
+       message.turns.length === 0 &&
+       !message.remoteAsks?.length
+     ) {
+diff --git a/src/renderer/src/components/bots/BotGroupVoiceLine.tsx b/src/renderer/src/components/bots/BotGroupVoiceLine.tsx
+new file mode 100644
+index 000000000..32dd07189
+--- /dev/null
++++ b/src/renderer/src/components/bots/BotGroupVoiceLine.tsx
+@@ -0,0 +1,38 @@
++import { useTranslate } from '@/i18n/use-translate'
++import type { BotGroupMessage } from '../../../../shared/bots/bot-group'
++import { MessageRow } from '../native-chat/messages/rows/NativeChatMessageRow'
++import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
++
++/** A spoken line saved in the room: the owner's question or the member's reply, with no new turn. */
++export function BotGroupVoiceLine({
++  message,
++  onScrollMessageToTop
++}: {
++  message: BotGroupMessage
++  onScrollMessageToTop: (row: HTMLElement, edge?: 'start' | 'end', inset?: number) => void
++}): React.JSX.Element {
++  const t = useTranslate()
++  const speaker =
++    message.author.kind === 'owner' ? t('bots.groups.voiceOwner', 'You') : message.author.name
++  const row: NativeChatMessage = {
++    id: message.id,
++    role: message.author.kind === 'owner' ? 'user' : 'assistant',
++    blocks: message.text ? [{ type: 'text', text: message.text }] : [],
++    timestamp: message.createdAt,
++    source: 'transcript'
++  }
++  return (
++    <div data-group-voice-line="" data-group-voice-role={message.author.kind}>
++      <p className="text-xs text-chat-foreground-faint">
++        {t('bots.groups.voiceLine', '{{speaker}} · voice, visible to this group', { speaker })}
++      </p>
++      <MessageRow
++        message={row}
++        expandSignal={false}
++        structuredAttachments
++        runtimeContext={null}
++        onScrollMessageToTop={onScrollMessageToTop}
++      />
++    </div>
++  )
++}
+diff --git a/src/renderer/src/components/bots/home-chat/BotHomeGroupEntry.tsx b/src/renderer/src/components/bots/home-chat/BotHomeGroupEntry.tsx
+new file mode 100644
+index 000000000..23290a7d1
+--- /dev/null
++++ b/src/renderer/src/components/bots/home-chat/BotHomeGroupEntry.tsx
+@@ -0,0 +1,40 @@
++import { useTranslate } from '@/i18n/use-translate'
++import { botGroupRoomMembers } from '../../../../../shared/bots/bot-group'
++import { openBotGroup } from '@/lib/bot-group-catalog'
++import { useBotGroups } from '@/lib/bot-group-list'
++
++/** Home stays private. This only opens the same group conversation, and says the group can see it. */
++export function BotHomeGroupEntry({ botId }: { botId: string }): React.JSX.Element | null {
++  const t = useTranslate()
++  const groups = useBotGroups().filter((group) =>
++    botGroupRoomMembers(group).some((members) => members.some((member) => member.botId === botId))
++  )
++  if (groups.length === 0) {
++    return null
++  }
++  return (
++    <div
++      data-bot-home-group-entry=""
++      className="pointer-events-auto flex min-w-0 items-center gap-1"
++    >
++      {groups.map((group) => (
++        <button
++          key={group.id}
++          type="button"
++          className="truncate text-xs text-muted-foreground underline-offset-2 hover:underline"
++          aria-label={t('bots.tabs.homeGroupEntry', 'Open {{name}}, visible to the group', {
++            name: group.name
++          })}
++          onClick={(event) => {
++            event.stopPropagation()
++            void openBotGroup(group)
++          }}
++        >
++          {t('bots.tabs.homeGroupEntry', 'Open {{name}}, visible to the group', {
++            name: group.name
++          })}
++        </button>
++      ))}
++    </div>
++  )
++}
+diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
+index 4ff20f1a1..351430037 100644
+--- a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
++++ b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
+@@ -12,6 +12,7 @@ import { NativeChatResumeInCliButton } from './NativeChatResumeInCliButton'
+ import { NativeChatPaneSplitButton } from './NativeChatPaneSplitButton'
+ import { useBotForChatTab } from '../../../bots/bot-workspace'
+ import { BotHomeBanner } from '../../../bots/home-chat/BotHomeBanner'
++import { BotHomeGroupEntry } from '../../../bots/home-chat/BotHomeGroupEntry'
+ import { botHomeOfSession, botSharePersonName } from '../../../../../../shared/bots/bot-home-of'
+ import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+ import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+@@ -97,7 +98,10 @@ export function NativeChatPaneHeader({
+       style={HEADER_STYLE}
+     >
+       {homeOf !== null && bot ? (
+-        <BotHomeBanner bot={bot} note={homeNote} opensPage={sharedHost === null} />
++        <>
++          <BotHomeBanner bot={bot} note={homeNote} opensPage={sharedHost === null} />
++          <BotHomeGroupEntry botId={bot.id} />
++        </>
+       ) : null}
+       <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
+         {handOff && focused ? (
+diff --git a/src/renderer/src/components/native-chat/voice/CodexVoice.tsx b/src/renderer/src/components/native-chat/voice/CodexVoice.tsx
+index 81e9c6230..96c13f14c 100644
+--- a/src/renderer/src/components/native-chat/voice/CodexVoice.tsx
++++ b/src/renderer/src/components/native-chat/voice/CodexVoice.tsx
+@@ -12,6 +12,7 @@ import {
+   voiceCallActive
+ } from './voice-call'
+ import { useVoiceCallLabel, useVoiceHeldBack } from './voice-call-label'
++import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
+ import type { Bot } from '../../../../../shared/bot-types'
+ import type { NativeChatStructuredViewProps } from '../native-chat-view-types'
+ import type { NativeChatStructuredComposerTransport } from '../composer/submit/native-chat-structured-composer-transport'
+@@ -137,7 +138,12 @@ function CodexVoice({
+             )
+           : call || fence === null
+             ? phaseLabel
+-            : t('components.native-chat.voice.notice', 'Codex voice sends your audio to OpenAI.')
++            : isBotGroupMemberSession(sessionId)
++              ? t(
++                  'components.native-chat.voice.groupNotice',
++                  'Codex voice sends your audio to OpenAI. What you both say is saved as text in this group.'
++                )
++              : t('components.native-chat.voice.notice', 'Codex voice sends your audio to OpenAI.')
+ 
+   return (
+     <div className="mx-auto w-full max-w-(--chat-content-max-width) shrink-0 px-3 pt-2 sm:px-4">
+diff --git a/src/renderer/src/i18n/locales/en.json b/src/renderer/src/i18n/locales/en.json
+index a41cb7cac..7e477309d 100644
+--- a/src/renderer/src/i18n/locales/en.json
++++ b/src/renderer/src/i18n/locales/en.json
+@@ -24575,6 +24575,7 @@
+         "connecting": "Connecting to Codex…",
+         "live": "Codex voice · Mic on",
+         "notice": "Codex voice sends your audio to OpenAI.",
++        "groupNotice": "Codex voice sends your audio to OpenAI. What you both say is saved as text in this group.",
+         "start": "Start voice",
+         "end": "End voice",
+         "close": "Close"
+@@ -32624,6 +32625,8 @@
+       "starting": "Starting…",
+       "notStarted": "Not started",
+       "noBotAsked": "No bot was asked. Mention one with @Name or change Replies.",
++      "voiceOwner": "You",
++      "voiceLine": "{{speaker}} · voice, visible to this group",
+       "continuedInNextMessage": "Continued with your next message",
+       "renameThreadNeedsHostUpdate": "Update Orca on {{host}} to rename threads.",
+       "claimWindowFailed": "Could not add this group to this window.",
+@@ -34205,6 +34208,7 @@
+       "teammateHomeDetail": "Home: your main chat with this agent. Your requests and its replies to you land here.",
+       "personHomeDetail": "{{name}}’s Home: their main chat with this agent.",
+       "homeBanner": "Open {{name}}'s page",
++      "homeGroupEntry": "Open {{name}}, visible to the group",
+       "homeTitle": "Home"
+     },
+     "settingsView": {
+diff --git a/src/renderer/src/i18n/locales/zh-Hant.json b/src/renderer/src/i18n/locales/zh-Hant.json
+index 733f316ba..363767a92 100644
+--- a/src/renderer/src/i18n/locales/zh-Hant.json
++++ b/src/renderer/src/i18n/locales/zh-Hant.json
+@@ -24506,6 +24506,7 @@
+         "connecting": "正在連線至 Codex…",
+         "live": "Codex 通話中 · 麥克風已開啟",
+         "notice": "使用 Codex 語音時，音訊會傳送至 OpenAI。",
++        "groupNotice": "使用 Codex 語音時，音訊會傳送至 OpenAI；雙方說的話會以文字存進這個群組。",
+         "start": "開始語音",
+         "end": "掛斷",
+         "close": "關閉"
+@@ -33669,6 +33670,8 @@
+       "starting": "正在啟動…",
+       "notStarted": "尚未啟動",
+       "noBotAsked": "沒有詢問任何 bot。請用 @名稱 提及 bot，或變更「回覆」設定。",
++      "voiceOwner": "你",
++      "voiceLine": "{{speaker}} · 語音，這個群組看得到",
+       "continuedInNextMessage": "已在你的下一則訊息中繼續",
+       "renameThreadNeedsHostUpdate": "請更新 {{host}} 上的 Orca，才能重新命名討論串。",
+       "claimWindowFailed": "無法將此群組加入此視窗。",
+@@ -34181,6 +34184,7 @@
+       "homeDetail": "主聊天：bot 的主要聊天。它的記憶、自動化和他人的請求都會送到這裡。",
+       "sideDetail": "旁支聊天：與此 bot 討論的另一個獨立主題。",
+       "homeBanner": "開啟 {{name}} 的頁面",
++      "homeGroupEntry": "開啟 {{name}}（群組可見）",
+       "homeTitle": "主聊天",
+       "teammateHomeDetail": "主聊天：你與此代理程式的主要聊天。你的請求和它給你的回覆都會送到這裡。",
+       "personHomeDetail": "{{name}} 的主聊天：對方與此代理程式的主要聊天。"
+diff --git a/src/renderer/src/i18n/locales/zh.json b/src/renderer/src/i18n/locales/zh.json
+index f99aba8bd..d08f0e253 100644
+--- a/src/renderer/src/i18n/locales/zh.json
++++ b/src/renderer/src/i18n/locales/zh.json
+@@ -23267,6 +23267,7 @@
+         "connecting": "正在连接到 Codex…",
+         "live": "Codex 通话中 · 麦克风已开启",
+         "notice": "使用 Codex 语音时，音频会发送至 OpenAI。",
++        "groupNotice": "使用 Codex 语音时，音频会发送至 OpenAI；双方说的话会以文字存进这个群组。",
+         "start": "开始语音",
+         "end": "挂断",
+         "close": "关闭"
+@@ -32734,6 +32735,7 @@
+       "teammateHomeDetail": "主聊天：你与此智能体的主要对话。你的请求和它给你的回复都会汇集到这里",
+       "personHomeDetail": "{{name}} 的 Home：他们与此智能体的主要对话",
+       "homeBanner": "打开 {{name}} 的主页",
++      "homeGroupEntry": "打开 {{name}}（群组可见）",
+       "homeTitle": "主聊天"
+     },
+     "google": {
+@@ -33401,6 +33403,8 @@
+       "starting": "正在启动…",
+       "notStarted": "尚未启动",
+       "noBotAsked": "没有 bot 被要求回复。请用 @名称 提及一个 bot，或更改“回复”设置",
++      "voiceOwner": "你",
++      "voiceLine": "{{speaker}} · 语音，这个群组看得到",
+       "continuedInNextMessage": "已在你的下一条消息中继续",
+       "renameThreadNeedsHostUpdate": "需要先更新 {{host}} 上的 Orca，才能重命名对话",
+       "pickLocalBot": "选择本机上的 bot",
+diff --git a/src/shared/bots/bot-group-schema.ts b/src/shared/bots/bot-group-schema.ts
+index 14d36aa39..02d9fc57a 100644
+--- a/src/shared/bots/bot-group-schema.ts
++++ b/src/shared/bots/bot-group-schema.ts
+@@ -162,6 +162,8 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
+     /** A member's line for a worker report that landed after the request it served was stopped: a
+      *  request of its own, as `fromItems` is. */
+     fromReports: z.literal(true).optional(),
++    /** A finalized voice transcript copied into this room. It is reviewable text and starts no turn. */
++    fromVoice: z.literal(true).optional(),
+     /** This mail wake can post its finished reply separately from the wake line. */
+     mailFollowUp: z.literal(true).optional(),
+     /** On a post an automation's run made, served as its owner's: the run, shown as its run row. */
+@@ -195,10 +197,11 @@ export type BotGroupMessage = z.infer<typeof BotGroupMessageSchema>
+ /** Whether a line starts a request of its own: a person's post, an item change made outside the
+  *  room, or a worker report that landed after a Stop. */
+ export function startsBotGroupRequest(
+-  message: Pick<BotGroupMessage, 'author' | 'fromItems' | 'fromReports'>
++  message: Pick<BotGroupMessage, 'author' | 'fromItems' | 'fromReports' | 'fromVoice'>
+ ): boolean {
+   return (
+-    message.author.kind === 'owner' || message.fromItems === true || message.fromReports === true
++    message.fromVoice !== true &&
++    (message.author.kind === 'owner' || message.fromItems === true || message.fromReports === true)
+   )
+ }
+ 
+diff --git a/src/shared/bots/bot-group-turn-takeovers.ts b/src/shared/bots/bot-group-turn-takeovers.ts
+index ef9827afa..0da36a207 100644
+--- a/src/shared/bots/bot-group-turn-takeovers.ts
++++ b/src/shared/bots/bot-group-turn-takeovers.ts
+@@ -19,7 +19,13 @@ export const botGroupSendOperation = (
+ export function isBotGroupPersonPost(
+   message: Pick<
+     BotGroupMessage,
+-    'author' | 'automationRun' | 'memorySource' | 'fromItems' | 'fromReports' | 'mailFollowUp'
++    | 'author'
++    | 'automationRun'
++    | 'memorySource'
++    | 'fromItems'
++    | 'fromReports'
++    | 'fromVoice'
++    | 'mailFollowUp'
+   >
+ ): boolean {
+   return (
+@@ -28,6 +34,7 @@ export function isBotGroupPersonPost(
+     message.memorySource === undefined &&
+     message.fromItems !== true &&
+     message.fromReports !== true &&
++    message.fromVoice !== true &&
+     message.mailFollowUp !== true
+   )
+ }
+diff --git a/src/shared/bots/bot-group-voice-transcript.test.ts b/src/shared/bots/bot-group-voice-transcript.test.ts
+new file mode 100644
+index 000000000..4799e3489
+--- /dev/null
++++ b/src/shared/bots/bot-group-voice-transcript.test.ts
+@@ -0,0 +1,79 @@
++import { describe, expect, it } from 'vitest'
++import {
++  readBotGroupVoiceDelta,
++  readFinalBotGroupVoiceTranscript
++} from './bot-group-voice-transcript'
++import { startsBotGroupRequest } from './bot-group-schema'
++import { isBotGroupPersonPost } from './bot-group-turn-takeovers'
++
++describe('final group voice transcripts', () => {
++  it('reads the real v3 done and completed transcript fields', () => {
++    expect(
++      readFinalBotGroupVoiceTranscript('thread/realtime/transcript/done', {
++        threadId: 't1',
++        role: 'user',
++        text: '聽得到嗎'
++      })
++    ).toEqual({ role: 'owner', text: '聽得到嗎', eventId: null })
++    expect(
++      readFinalBotGroupVoiceTranscript('thread/realtime/item/completed', {
++        threadId: 't1',
++        item: {
++          id: 'item-2',
++          realtimeSessionId: 'rt-1',
++          type: 'transcriptSegment',
++          role: 'assistant',
++          text: '聽得到'
++        }
++      })
++    ).toEqual({ role: 'bot', text: '聽得到', eventId: 'item-2' })
++  })
++
++  it('ignores session items, deltas, empty text, and unknown roles', () => {
++    expect(
++      readFinalBotGroupVoiceTranscript('thread/realtime/item/completed', {
++        threadId: 't1',
++        item: { id: 'start-1', realtimeSessionId: 'rt-1', type: 'realtimeSessionStarted' }
++      })
++    ).toBeNull()
++    expect(
++      readFinalBotGroupVoiceTranscript('thread/realtime/transcript/delta', {
++        threadId: 't1',
++        role: 'user',
++        delta: '聽'
++      })
++    ).toBeNull()
++    expect(readBotGroupVoiceDelta({ threadId: 't1', role: 'user', delta: '聽' })).toEqual({
++      role: 'owner',
++      text: '聽'
++    })
++    expect(
++      readFinalBotGroupVoiceTranscript('thread/realtime/transcript/done', {
++        role: 'user',
++        text: '   '
++      })
++    ).toBeNull()
++    expect(
++      readFinalBotGroupVoiceTranscript('thread/realtime/transcript/done', {
++        role: 'system',
++        text: 'hidden'
++      })
++    ).toBeNull()
++  })
++
++  it('does not treat a voice line as a request that wakes the room', () => {
++    expect(
++      startsBotGroupRequest({
++        author: { kind: 'owner' },
++        fromVoice: true
++      })
++    ).toBe(false)
++    expect(
++      isBotGroupPersonPost({
++        author: { kind: 'owner' },
++        fromVoice: true
++      })
++    ).toBe(false)
++    expect(startsBotGroupRequest({ author: { kind: 'owner' } })).toBe(true)
++  })
++})
+diff --git a/src/shared/bots/bot-group-voice-transcript.ts b/src/shared/bots/bot-group-voice-transcript.ts
+new file mode 100644
+index 000000000..fe4096a33
+--- /dev/null
++++ b/src/shared/bots/bot-group-voice-transcript.ts
+@@ -0,0 +1,112 @@
++/** Finalized Codex realtime transcript lines that a group room can store as reviewable text. */
++
++export type BotGroupVoiceRole = 'owner' | 'bot'
++
++export type BotGroupVoiceTranscript = {
++  role: BotGroupVoiceRole
++  text: string
++  eventId: string | null
++}
++
++const FINAL_METHODS = new Set(['thread/realtime/transcript/done', 'thread/realtime/item/completed'])
++
++const DELTA_METHODS = new Set(['thread/realtime/transcript/delta'])
++
++function record(value: unknown): Record<string, unknown> {
++  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
++}
++
++function textOf(value: unknown): string | null {
++  if (typeof value === 'string') {
++    const text = value.trim()
++    return text ? text : null
++  }
++  return null
++}
++
++function roleOf(value: unknown): BotGroupVoiceRole | null {
++  if (typeof value !== 'string') {
++    return null
++  }
++  const role = value.trim().toLowerCase()
++  if (role === 'user' || role === 'human' || role === 'owner') {
++    return 'owner'
++  }
++  if (role === 'assistant' || role === 'bot' || role === 'agent' || role === 'model') {
++    return 'bot'
++  }
++  return null
++}
++
++function idOf(source: Record<string, unknown>): string | null {
++  for (const key of ['itemId', 'item_id', 'id']) {
++    const value = source[key]
++    if (typeof value === 'string' && value.trim()) {
++      return value.trim()
++    }
++  }
++  return null
++}
++
++function readDone(params: unknown): BotGroupVoiceTranscript | null {
++  const frame = record(params)
++  const role = roleOf(frame.role)
++  const text = textOf(frame.text)
++  if (!role || !text) {
++    return null
++  }
++  return { role, text, eventId: null }
++}
++
++function readCompletedSegment(params: unknown): BotGroupVoiceTranscript | null {
++  const item = record(record(params).item)
++  if (item.type !== undefined && item.type !== 'transcriptSegment') {
++    return null
++  }
++  const role = roleOf(item.role)
++  const text = textOf(item.text)
++  if (!role || !text) {
++    return null
++  }
++  return { role, text, eventId: idOf(item) }
++}
++
++/** Whether this notification is about one spoken line that carries its own id. */
++export function isBotGroupVoiceItem(method: string, params: unknown): boolean {
++  return (
++    method.startsWith('thread/realtime/item/') &&
++    record(record(params).item).type === 'transcriptSegment'
++  )
++}
++
++export function isBotGroupVoiceDelta(method: string): boolean {
++  return DELTA_METHODS.has(method)
++}
++
++export function readBotGroupVoiceDelta(
++  params: unknown
++): { role: BotGroupVoiceRole | null; text: string } | null {
++  const frame = record(params)
++  const text = textOf(frame.delta)
++  if (!text) {
++    return null
++  }
++  return {
++    role: roleOf(frame.role),
++    text
++  }
++}
++
++/** A completed transcript, or null when this notification is not a finished spoken line. */
++export function readFinalBotGroupVoiceTranscript(
++  method: string,
++  params: unknown
++): BotGroupVoiceTranscript | null {
++  if (!FINAL_METHODS.has(method)) {
++    return null
++  }
++  if (method === 'thread/realtime/transcript/done') {
++    return readDone(params)
++  }
++  return readCompletedSegment(params)
++}
+-- 
+2.50.1 (Apple Git-155)
+

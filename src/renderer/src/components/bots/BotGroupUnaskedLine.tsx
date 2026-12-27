@@ -8,12 +8,14 @@ export function unaskedOwnerPostIds(
     author: { kind: 'owner' | 'bot' }
     turns: readonly unknown[]
     remoteAsks?: readonly unknown[]
+    fromVoice?: true
   }[]
 ): ReadonlySet<string> {
   const ids = new Set<string>()
   for (const message of messages) {
     if (
       message.author.kind === 'owner' &&
+      message.fromVoice !== true &&
       message.turns.length === 0 &&
       !message.remoteAsks?.length
     ) {

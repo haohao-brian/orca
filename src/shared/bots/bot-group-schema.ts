@@ -165,6 +165,8 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
     /** A member's line for its own bot's request from another of its chats (its Home Chat, a run):
      *  a request of its own, as `fromItems` is, authored by the bot, never the owner. */
     fromChat: z.literal(true).optional(),
+    /** A finalized voice transcript copied into this room. It is reviewable text and starts no turn. */
+    fromVoice: z.literal(true).optional(),
     /** This mail wake can post its finished reply separately from the wake line. */
     mailFollowUp: z.literal(true).optional(),
     /** On a post an automation's run made, served as its owner's: the run, shown as its run row. */
@@ -198,13 +200,14 @@ export type BotGroupMessage = z.infer<typeof BotGroupMessageSchema>
 /** Whether a line starts a request of its own: a person's post, an item change made outside the
  *  room, a worker report that landed after a Stop, or a member's request from its other chats. */
 export function startsBotGroupRequest(
-  message: Pick<BotGroupMessage, 'author' | 'fromItems' | 'fromReports' | 'fromChat'>
+  message: Pick<BotGroupMessage, 'author' | 'fromItems' | 'fromReports' | 'fromChat' | 'fromVoice'>
 ): boolean {
   return (
-    message.author.kind === 'owner' ||
-    message.fromItems === true ||
-    message.fromReports === true ||
-    message.fromChat === true
+    message.fromVoice !== true &&
+    (message.author.kind === 'owner' ||
+      message.fromItems === true ||
+      message.fromReports === true ||
+      message.fromChat === true)
   )
 }
 

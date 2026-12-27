@@ -122,7 +122,7 @@ export function BotGroupChat({
     () =>
       new Map(
         messages.flatMap((message): [string, NativeChatMessage][] =>
-          message.author.kind === 'owner'
+          message.author.kind === 'owner' && message.fromVoice !== true
             ? [
                 [
                   message.id,

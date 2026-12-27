@@ -12,6 +12,7 @@ import {
   voiceCallActive
 } from './voice-call'
 import { useVoiceCallLabel, useVoiceHeldBack } from './voice-call-label'
+import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
 import type { Bot } from '#shared/bot-types'
 import type { NativeChatStructuredViewProps } from '../native-chat-view-types'
 import type { NativeChatStructuredComposerTransport } from '../composer/submit/native-chat-structured-composer-transport'
@@ -137,7 +138,12 @@ function CodexVoice({
             )
           : call || fence === null
             ? phaseLabel
-            : t('components.native-chat.voice.notice', 'Codex voice sends your audio to OpenAI.')
+            : isBotGroupMemberSession(sessionId)
+              ? t(
+                  'components.native-chat.voice.groupNotice',
+                  'Codex voice sends your audio to OpenAI. What you both say is saved as text in this group.'
+                )
+              : t('components.native-chat.voice.notice', 'Codex voice sends your audio to OpenAI.')
 
   return (
     <div className="mx-auto w-full max-w-(--chat-content-max-width) shrink-0 px-3 pt-2 sm:px-4">

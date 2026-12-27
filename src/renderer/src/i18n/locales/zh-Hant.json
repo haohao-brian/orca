@@ -24487,6 +24487,7 @@
         "connecting": "正在連線至 Codex…",
         "live": "Codex 通話中 · 麥克風已開啟",
         "notice": "使用 Codex 語音時，音訊會傳送至 OpenAI。",
+        "groupNotice": "使用 Codex 語音時，音訊會傳送至 OpenAI；雙方說的話會以文字存進這個群組。",
         "start": "開始語音",
         "end": "掛斷",
         "close": "關閉"
@@ -33849,6 +33850,8 @@
       "starting": "正在啟動…",
       "notStarted": "尚未啟動",
       "noBotAsked": "沒有詢問任何 bot。請用 @名稱 提及 bot，或變更「回覆」設定。",
+      "voiceOwner": "你",
+      "voiceLine": "{{speaker}} · 語音，這個群組看得到",
       "continuedInNextMessage": "已在你的下一則訊息中繼續",
       "renameThreadNeedsHostUpdate": "請更新 {{host}} 上的 Orca，才能重新命名討論串。",
       "claimWindowFailed": "無法將此群組加入此視窗。",
@@ -34361,6 +34364,7 @@
       "homeDetail": "主聊天：bot 的主要聊天。它的記憶、自動化和他人的請求都會送到這裡。",
       "sideDetail": "旁支聊天：與此 bot 討論的另一個獨立主題。",
       "homeBanner": "開啟 {{name}} 的頁面",
+      "homeGroupEntry": "開啟 {{name}}（群組可見）",
       "homeTitle": "主聊天",
       "teammateHomeDetail": "主聊天：你與此代理程式的主要聊天。你的請求和它給你的回覆都會送到這裡。",
       "personHomeDetail": "{{name}} 的主聊天：對方與此代理程式的主要聊天。"

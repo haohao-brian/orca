@@ -18,6 +18,7 @@ import { useBotGroupMessageRange } from './use-bot-group-message-range'
 import { BotGroupTurn } from './BotGroupTurn'
 import { BotGroupRemoteAsk } from './BotGroupRemoteAsk'
 import { BotGroupUnaskedLine } from './BotGroupUnaskedLine'
+import { BotGroupVoiceLine } from './BotGroupVoiceLine'
 
 const BOT_GROUP_WINDOW_OVERSCAN = 6
 
@@ -266,7 +267,9 @@ export function BotGroupMessageList({
                     : 'space-y-5 empty:hidden'
                 }
               >
-                {message.detached ? null : ownerRows.has(message.id) ? (
+                {message.detached ? null : message.fromVoice ? (
+                  <BotGroupVoiceLine message={message} onScrollMessageToTop={scrollMessageToTop} />
+                ) : ownerRows.has(message.id) ? (
                   <MessageRow
                     message={ownerRows.get(message.id)!}
                     expandSignal={false}

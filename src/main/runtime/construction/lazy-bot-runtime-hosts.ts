@@ -11,6 +11,7 @@ import type { OrcaRuntimeService } from '../orca-runtime'
 import type { OrchestrationDb } from '../orchestration/db/orchestration-db'
 import type { StructuredMailOwner } from '../orchestration/mailbox/structured-pointer/structured-mailbox-pointer-host-contract'
 import { botWorkAllowed } from './bot-work-allowed'
+import { bindBotGroupVoiceSync } from '../../bots/bot-group-voice-sync'
 import {
   loadBotSubsystems,
   loadedBotSubsystems,
@@ -33,7 +34,10 @@ export function botHostInstaller(runtime: OrcaRuntimeService) {
 
 /** The database can open during construction, so check ownership when the scheduled work runs. */
 export function restoreBotGroups(runtime: OrcaRuntimeService, isCurrent: () => boolean): void {
-  whenBotSubsystemsLoaded((bots) => bots.startBotGroupsSoon(runtime, isCurrent))
+  whenBotSubsystemsLoaded((bots) => {
+    bindBotGroupVoiceSync(runtime)
+    bots.startBotGroupsSoon(runtime, isCurrent)
+  })
 }
 
 export function localBotGroupsForOwnership(runtime: OrcaRuntimeService) {
